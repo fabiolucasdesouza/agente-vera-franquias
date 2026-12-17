@@ -1,0 +1,11 @@
+id_contrato;elo_cadeia;loja;formato_loja;modalidade;servico;fornecedor;valor_contratado;valor_gasto;dias_para_vencer;campos_faltantes;validacao_fiscal;descricao
+CT-BB-01;Lojas_Operacao;Loja Barra Shopping;Shopping;OPEX;Aluguel_Condominio;Shopping Barra Adm;180000.00;90000.00;180;0;Sim;Locacao mensal e condominio loja praca de alimentacao
+CT-BB-02;Lojas_Operacao;Loja Barra Shopping;Shopping;OPEX;Limpeza_Higienizacao;Brilho Limp Servicos;48000.00;44500.00;25;0;Sim;Limpeza diaria de salao e higienizacao de cozinha
+CT-BB-03;Lojas_Operacao;Loja Dutra Km 18;Posto_DriveThru;OPEX;Manutencao_Cozinha_Frio;FrioMax Tecnica;60000.00;68500.00;95;0;Sim;Manutencao preventiva e corretiva de chapas e camaras frias
+CT-BB-04;Lojas_Operacao;Loja Dutra Km 18;Posto_DriveThru;OPEX;Seguranca_Patrimonial;Escudo Vigilancia;72000.00;72000.00;-12;0;Sim;Vigilancia patrimonial 24h area externa e drive-thru
+CT-BB-05;Lojas_Operacao;Truck Parque Ibirapuera;Food_Truck;OPEX;Insumos_Loja;Distribuicao Sabor Brasil;95000.00;48000.00;120;0;Sim;Fornecimento semanal de insumos e embalagens padrao
+CT-BB-06;Lojas_Operacao;Truck Parque Ibirapuera;Food_Truck;OPEX;Energia_Gerador;ForcaMovel Geradores;36000.00;29500.00;18;1;Sim;Locacao de gerador portatil e manutencao eletrica
+CT-BB-07;Lojas_Operacao;Loja Morumbi Town;Shopping;OPEX;Delivery_Ultima_Milha;RotaRapida Entregas;84000.00;52000.00;140;0;Nao;Servicos diversos de apoio entrega ultima milha
+CT-BB-08;Lojas_Operacao;Loja Rodovia Bandeirantes;Posto_DriveThru;CAPEX;Reforma_Equipamento_CAPEX;ObraForte Engenharia;250000.00;262000.00;45;2;Nao;Ajuste geral na reforma de cozinha e instalacao de exaustao
+CT-BB-09;Lojas_Operacao;Loja Morumbi Town;Shopping;CAPEX;Reforma_Equipamento_CAPEX;InoxPro Equipamentos;120000.00;75000.00;110;0;Sim;Fornecimento e instalacao de fritadeiras e coifa industrial
+CT-BB-10;Lojas_Operacao;Truck Av Paulista;Food_Truck;OPEX;Limpeza_Higienizacao;Brilho Limp Servicos;24000.00;12000.00;160;0;Sim;Higienizacao tecnica semanal de food truck e reservatorio
