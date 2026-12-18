@@ -30,10 +30,27 @@ agente-vera-franquias/
 │   ├── 04-metricas.md                  # Passo 4: Avaliação, métricas e roteiro de testes
 │   └── 05-pitch.md                     # Passo 5: Roteiro do Pitch de 3 minutos
 ├── src/
-│   └── README.md                       # Passo 6: Protótipo funcional em Python (fundamentos)
+│   ├── README.md                       # Passo 6: Como rodar local e publicar na nuvem
+│   ├── prompts.py                      # System Prompt profissional (DMAIC + Few-Shot + Guardrails)
+│   ├── vera.py                         # Motor determinístico (Python + pandas + Gemini API)
+│   └── app.py                          # Interface web em Streamlit (KPIs, gráficos e chat)
+├── .env.example                        # Modelo seguro de variável de ambiente
+├── .gitignore                          # Bloqueia .env e arquivos temporários
+├── requirements.txt                    # Dependências (pandas, google-genai, python-dotenv, streamlit)
 └── assets/
     └── README.md                       # Diagramas e capturas de tela
 ```
+
+---
+
+## 🚀 Como Rodar
+
+```bash
+pip install -r requirements.txt
+streamlit run src/app.py
+```
+
+*(Crie um arquivo `.env` na raiz com `GEMINI_API_KEY=sua_chave` ou configure em **Secrets** no Streamlit Community Cloud. Para rodar no terminal, use `python src/vera.py`.)*
 
 ---
 

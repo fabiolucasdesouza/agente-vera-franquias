@@ -1,0 +1,13 @@
+# Segredos e variaveis de ambiente (NUNCA subir para o GitHub)
+.env
+
+# Arquivos temporarios e de teste local
+tabela_vera.html
+src/teste*.py
+teste*.py
+
+# Cache do Python
+__pycache__/
+*.pyc
+.venv/
+venv/
