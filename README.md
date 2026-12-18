@@ -1,5 +1,6 @@
 # 🤖 VERA — Assistente Virtual de Dados de Contratos (Brasa & Bloco Franchising S.A.)
 
+> **Demo online funcionando:** https://vera-brasa-bloco.streamlit.app  
 > Projeto desenvolvido para o Lab **"Construa Seu Assistente Virtual Com Inteligência Artificial"** da [DIO](https://dio.me), baseado na estrutura do repositório oficial [`dio-lab-bia-do-futuro`](https://github.com/digitalinnovationone/dio-lab-bia-do-futuro).
 
 ## 🎯 Sobre o Projeto
