@@ -6,16 +6,16 @@
 Na operação de uma rede de franquias de hambúrgueres como a **Brasa & Bloco Franchising S.A.** (com lojas em Shopping, Posto Drive-Thru e Food Truck), dezenas de contratos terceirizados — aluguel, limpeza, manutenção de cozinha e frio, segurança, energia, delivery e reformas — precisam ser conferidos todo mês. Fazer isso manualmente consome tempo e deixa passar estouros de verba, contratos vencidos e descrições vagas; por outro lado, jogar dados brutos direto para uma IA gera erros de conta e alucinações.
 
 ### 2. A Solução (1 min)
-Criei a **VERA (Validação Executiva de Risco e Auditoria)**, um assistente virtual desenhado especificamente para o papel de **Analista de Dados de Contratos**.
+Criei a **VERA (Validação Executiva de Risco e Auditoria)**, um assistente virtual desenhado especificamente para o papel de **Analista de Dados de Contratos**, já publicado em https://vera-brasa-bloco.streamlit.app.
 Ela usa uma arquitetura híbrida anti-alucinação:
-- **Python (fundamentos):** faz 100% dos cálculos (saldos `OPEX`/`CAPEX`, prazos, campos faltantes, termos genéricos) e classifica cada contrato em `OK`, `ATENCAO` ou `CRITICO`.
-- **IA com Prompt estruturado (DMAIC + Linguagem Simples):** explica apenas os dados já validados pelo Python, sem inventar números, respeitando os limites do cargo (não mistura vendas de loja, jurídico ou aprovação automática).
+- **Python + `pandas` (`src/vera.py`):** faz 100% dos cálculos (saldos `OPEX`/`CAPEX`, prazos, campos faltantes, termos genéricos) e classifica cada contrato em `OK`, `ATENCAO` ou `CRITICO`.
+- **Gemini API + Prompt Few-Shot (`src/prompts.py`):** explica apenas os dados já validados pelo Python em **DMAIC** e **Linguagem Simples**, sem inventar números e respeitando os limites do cargo.
 
 ### 3. Demonstração (1 min)
-Mostrar o protótipo em Python rodando no terminal sobre a base `data/contratos_lojas.csv`:
-1. Consultar o **resumo geral `OPEX` x `CAPEX`**.
-2. Filtrar os **contratos `CRITICO`** (destacando estouro de verba no `CT-BB-03`/`CT-BB-08`, vencimento no `CT-BB-04` e falta de validação fiscal/termo genérico no `CT-BB-07`).
-3. Mostrar a resposta segura quando perguntamos algo fora da base (ex.: fazenda de gado ou vendas de hambúrguer).
+Mostrar a aplicação web rodando ao vivo em **https://vera-brasa-bloco.streamlit.app**:
+1. Exibir os **5 cards de KPIs** no topo e a aba **Painel de contratos** (gráficos `OPEX` x `CAPEX` e filtros por status/formato de loja).
+2. No **Chat com a VERA**, perguntar *"Quais contratos críticos priorizar hoje?"* e mostrar a tabela DMAIC formatada.
+3. Testar as travas de segurança perguntando sobre **vendas/CMV** e sobre a **fazenda de gado**, comprovando zero alucinação.
 
 ### 4. Diferencial e Impacto (30 seg)
 Dois diferenciais tornam a VERA prática e escalável:

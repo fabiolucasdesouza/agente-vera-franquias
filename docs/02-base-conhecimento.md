@@ -2,7 +2,7 @@
 
 ## Visão Geral dos Dados
 
-A base inicial da **VERA** representa os contratos terceirizados do elo **`Lojas_Operacao`** da rede **Brasa & Bloco Franchising S.A.** (franquias de hambúrgueres), estruturada em um arquivo CSV simples separado por ponto e vírgula (`;`) para leitura direta com os fundamentos de Python (`open`, `for`, `.strip()` e `.split(";")`).
+A base inicial da **VERA** representa os contratos terceirizados do elo **`Lojas_Operacao`** da rede **Brasa & Bloco Franchising S.A.** (franquias de hambúrgueres), estruturada em um arquivo CSV simples separado por ponto e vírgula (`;`) lido diretamente em Python com `pandas` (`pd.read_csv(..., sep=";")`).
 
 | Arquivo | Formato | Utilização na VERA |
 |---------|---------|--------------------|
@@ -54,6 +54,6 @@ A coluna `elo_cadeia` foi incluída desde a v1 para que, nas próximas evoluçõ
 
 ## Estratégia de Uso pela VERA
 
-1. O script em Python lê `data/contratos_lojas.csv` linha a linha usando manipulação de strings (`.strip()` e `.split(";")`).
-2. O Python calcula `saldo_restante = valor_contratado - valor_gasto`, aplica as regras de `OK` / `ATENCAO` / `CRITICO` e filtra o indicador solicitado pelo analista.
-3. Apenas os dados e totais já calculados são exibidos ou enviados ao prompt da IA para explicação no padrão **DMAIC** e **Linguagem Simples**, garantindo zero alucinação numérica.
+1. O script `src/vera.py` carrega `data/contratos_lojas.csv` com `pandas` (`pd.read_csv(..., sep=";")`).
+2. As funções determinísticas calculam `saldo_restante = valor_contratado - valor_gasto`, checam termos genéricos (`tem_termo_generico`), classificam `OK` / `ATENCAO` / `CRITICO` (`classificar_contrato`) e consolidam `OPEX` x `CAPEX` (`resumo_opex_capex`).
+3. Apenas o resumo e os registros já calculados pelo Python são enviados à **Gemini API** (via `src/prompts.py`) para explicação no padrão **DMAIC** e **Linguagem Simples**, garantindo zero alucinação numérica.

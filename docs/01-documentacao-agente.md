@@ -55,19 +55,19 @@ Profissional e claro, seguindo **Linguagem Simples**:
 
 ---
 
-## Arquitetura (v1 — Evolução Incremental)
+## Arquitetura (v1 — Em Produção)
 
-A v1 foi desenhada para rodar usando **apenas os fundamentos de Python já concluídos no bootcamp** (`variáveis`, `operadores`, `if`/`elif`/`else`, `for`, `while`, `manipulação de strings` e `input()`), evoluindo nos módulos seguintes para estruturas de dados avançadas, banco relacional SQLite e bibliotecas de análise.
+A v1 combina um **motor determinístico em Python + `pandas`** (`src/vera.py`), um **System Prompt profissional com Few-Shot** (`src/prompts.py`), integração gratuita com a **Google Gemini API (`google-genai`)** e uma **interface web interativa em Streamlit** (`src/app.py`) publicada em https://vera-brasa-bloco.streamlit.app.
 
 ### Diagrama
 
 ```mermaid
 flowchart TD
-    A["Analista de Contratos"] -->|"1. Escolhe indicador ou filtro"| B["Menu no Terminal (Python input/while)"]
-    B --> C["2. Motor Determinístico (Python: strings, operadores e if/elif/else)"]
-    C -->|"Calcula saldos, prazos e status OK/ATENCAO/CRITICO"| D["3. Resumo Estruturado de Evidências"]
-    D --> E["4. Camada de IA / Prompt (DMAIC + Linguagem Simples)"]
-    E -->|"Explica desvios sem inventar números"| F["Parecer e Próxima Verificação"]
+    A["Analista de Contratos"] -->|"1. Faz pergunta ou aplica filtro"| B["Interface Web Streamlit (ou Terminal)"]
+    B --> C["2. Motor Determinístico (Python + pandas)"]
+    C -->|"Calcula saldos, OPEX/CAPEX e status OK/ATENCAO/CRITICO"| D["3. Resumo Estruturado de Evidências"]
+    D --> E["4. Gemini API + System Prompt (DMAIC + Few-Shot)"]
+    E -->|"Explica desvios sem inventar números"| F["Parecer Executivo e Próxima Verificação"]
     F -->|"Analista valida e encaminha"| A
 ```
 
@@ -75,10 +75,10 @@ flowchart TD
 
 | Componente | Descrição |
 |------------|-----------|
-| **Interface (v1)** | Menu interativo no terminal em Python (`while` + `input()`) para consultar qualquer indicador contratual disponível. |
-| **Motor Determinístico (v1)** | Script em Python puro usando manipulação de strings (`.strip()`, `.lower()`, `.split()`), operadores e condicionais (`if`/`elif`/`else`) para calcular saldos e aplicar regras de alerta. |
-| **Base de Conhecimento** | Base enxuta de contratos terceirizados das lojas (`Lojas_Operacao`) em `data/`, com campo `elo_cadeia` pronto para futura expansão vertical. |
-| **Camada Semântica (IA)** | System Prompt documentado em `docs/03-prompts.md` aplicando DMAIC, Linguagem Simples e regra estrita de *grounding*. |
+| **Interface Web** | Aplicação em **Streamlit** (`src/app.py`) com 5 cards de KPIs, chat com sugestões clicáveis, filtros por canal/status e gráficos (`https://vera-brasa-bloco.streamlit.app`), além de opção de terminal em `src/vera.py`. |
+| **Motor Determinístico** | Script em **Python + `pandas`** (`src/vera.py`) com funções modulares (`calcular_saldo`, `tem_termo_generico`, `classificar_contrato`, `resumo_opex_capex`, `filtrar_contratos`) que fazem 100% dos cálculos. |
+| **Base de Conhecimento** | Base enxuta de 10 contratos terceirizados das lojas (`data/contratos_lojas.csv`), com coluna `elo_cadeia` pronta para futura expansão vertical. |
+| **Camada Semântica (IA)** | **Google Gemini API** (`gemini-3.5-flash-lite`) via `google-genai`, orientada pelo `SYSTEM_PROMPT` em `src/prompts.py` (DMAIC, Linguagem Simples, Few-Shot e *grounding* estrito). |
 
 ---
 
