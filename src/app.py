@@ -99,7 +99,7 @@ visao = st.segmented_control(
 if visao == "Chat com a VERA":
     st.subheader("Converse com a VERA")
     st.caption(
-        "A VERA responde em DMAIC e Linguagem Simples usando apenas os numeros validados pelo Python."
+        "A VERA responde no padrao executivo (Piramide de Minto e Linguagem Simples) usando apenas os numeros validados pelo Python."
     )
 
     with st.sidebar:

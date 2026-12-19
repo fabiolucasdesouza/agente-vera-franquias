@@ -6,7 +6,6 @@ Brasa & Bloco Franchising S.A. (elo inicial: Lojas_Operacao)
 
 import os
 import sys
-import webbrowser
 from pathlib import Path
 
 import pandas as pd
@@ -115,12 +114,6 @@ def calcular_score_risco(linha):
     if 0 <= linha["saldo_restante"] < (linha["valor_contratado"] * 0.10):
         pontos += 10
     return min(pontos, 100)
-
-
-def abrir_tabela(df):
-    """Gera uma pagina HTML temporaria com a tabela e abre no navegador."""
-    df.to_html("tabela_vera.html", index=False)
-    webbrowser.open("tabela_vera.html")
 
 
 def tem_termo_generico(descricao):
@@ -232,81 +225,12 @@ def perguntar_vera(pergunta, df, api_key=None, df_hist=None):
         return f"Erro ao consultar a IA (confira a chave ou sua internet): {erro}"
 
 
-def executar_menu(df, df_hist):
-    """Menu interativo da VERA no terminal para o Analista de Dados de Contratos."""
-    while True:
-        print("\n=== VERA | Brasa & Bloco Franchising S.A. (Lojas_Operacao) ===")
-        print("1 - Resumo financeiro OPEX x CAPEX")
-        print("2 - Ver contratos CRITICOS")
-        print("3 - Filtrar por formato de loja (Shopping / Posto_DriveThru / Food_Truck)")
-        print("4 - Total gasto por tipo de servico")
-        print("5 - Evolucao anual (ultimos 5 anos: 2022-2026)")
-        print("6 - Conversar com a VERA (IA Gemini)")
-        print("7 - Abrir tabela completa no navegador")
-        print("0 - Sair")
-
-        opcao = input("\nEscolha uma opcao: ").strip()
-
-        if opcao == "1":
-            print("\n--- RESUMO OPEX x CAPEX ---")
-            print(resumo_opex_capex(df))
-
-        elif opcao == "2":
-            criticos = filtrar_contratos(df, "status", "CRITICO")
-            print(f"\n--- CONTRATOS CRITICOS ({len(criticos)} encontrados) ---")
-            print(
-                criticos[
-                    [
-                        "id_contrato",
-                        "loja",
-                        "modalidade",
-                        "saldo_restante",
-                        "dias_para_vencer",
-                        "validacao_fiscal",
-                    ]
-                ]
-            )
-
-        elif opcao == "3":
-            canal = input("Digite o formato (Shopping, Posto_DriveThru ou Food_Truck): ").strip()
-            filtrado = filtrar_contratos(df, "formato_loja", canal)
-            if len(filtrado) == 0:
-                print(
-                    f"\nVERA: Nao encontrei contratos para '{canal}'. "
-                    "Verifique a grafia ou consulte apenas o elo Lojas_Operacao."
-                )
-            else:
-                print(filtrado[["id_contrato", "loja", "servico", "saldo_restante", "status"]])
-
-        elif opcao == "4":
-            print("\n--- TOTAL GASTO POR SERVICO ---")
-            print(df.groupby("servico")["valor_gasto"].sum())
-
-        elif opcao == "5":
-            print("\n--- EVOLUCAO ANUAL (2022-2026) ---")
-            print(resumo_anual_historico(df_hist))
-
-        elif opcao == "6":
-            pergunta = input("\nPergunte algo para a VERA: ").strip()
-            print("\n--- RESPOSTA DA VERA (IA) ---")
-            print(perguntar_vera(pergunta, df, df_hist=df_hist))
-
-        elif opcao == "7":
-            abrir_tabela(df)
-            print("\nTabela aberta no navegador!")
-
-        elif opcao == "0":
-            print("\nVERA encerrada. Ate a proxima conferencia!")
-            break
-
-        else:
-            print(
-                "\nVERA: Opcao fora do escopo. "
-                "Posso consultar apenas indicadores contratuais cadastrados (opcoes 0 a 7)."
-            )
-
-
 if __name__ == "__main__":
     df_contratos = carregar_dados()
     df_historico = carregar_historico()
-    executar_menu(df_contratos, df_historico)
+    print("VERA - Resumo executivo (teste rapido via terminal):")
+    print(calcular_kpis_executivos(df_contratos))
+    print("\nResumo OPEX x CAPEX:")
+    print(resumo_opex_capex(df_contratos))
+    print("\nEvolucao Anual (2022-2026):")
+    print(resumo_anual_historico(df_historico))
