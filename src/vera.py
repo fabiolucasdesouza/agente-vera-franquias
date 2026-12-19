@@ -26,10 +26,12 @@ CAMINHO_HISTORICO = DATA_DIR / "historico_mensal.csv"
 
 
 def carregar_dados(caminho_arquivo=CAMINHO_BASE):
-    """Le o CSV de contratos, calcula saldo restante e classifica o status."""
+    """Le o CSV de contratos, calcula saldo, Curva ABC, status e score de risco."""
     df = pd.read_csv(caminho_arquivo, sep=";")
     df = calcular_saldo(df)
+    df = classificar_curva_abc(df)
     df["status"] = df.apply(classificar_contrato, axis=1)
+    df["score_risco"] = df.apply(calcular_score_risco, axis=1)
     return df
 
 
@@ -61,6 +63,43 @@ def calcular_saldo(df):
     """Calcula o saldo restante (contratado - gasto) de cada contrato."""
     df["saldo_restante"] = df["valor_contratado"] - df["valor_gasto"]
     return df
+
+
+def classificar_curva_abc(df):
+    """Aplica Curva ABC (Pareto 80/20) sobre o valor contratado: A (ate 80%), B (80-95%), C (>95%)."""
+    ordenado = df.sort_values("valor_contratado", ascending=False).copy()
+    total = ordenado["valor_contratado"].sum()
+    pct_acum = (ordenado["valor_contratado"].cumsum() / total) * 100
+
+    def faixa(p):
+        if p <= 80:
+            return "A"
+        elif p <= 95:
+            return "B"
+        return "C"
+
+    ordenado["classe_abc"] = pct_acum.apply(faixa)
+    return ordenado.sort_values("id_contrato").reset_index(drop=True)
+
+
+def calcular_score_risco(linha):
+    """Calcula score deterministico de risco (0 a 100) para ajuste de limiar."""
+    pontos = 0
+    if linha["saldo_restante"] < 0:
+        pontos += 40
+    if linha["dias_para_vencer"] < 0:
+        pontos += 35
+    if linha["validacao_fiscal"] == "Nao":
+        pontos += 25
+    if tem_termo_generico(linha["descricao"]):
+        pontos += 20
+    if 0 <= linha["dias_para_vencer"] <= 30:
+        pontos += 15
+    if linha["campos_faltantes"] > 0:
+        pontos += 10
+    if 0 <= linha["saldo_restante"] < (linha["valor_contratado"] * 0.10):
+        pontos += 10
+    return min(pontos, 100)
 
 
 def abrir_tabela(df):
@@ -128,6 +167,8 @@ def montar_contexto_ia(df, df_hist=None):
             "dias_para_vencer",
             "campos_faltantes",
             "validacao_fiscal",
+            "classe_abc",
+            "score_risco",
             "status",
             "descricao",
         ]

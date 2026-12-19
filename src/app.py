@@ -164,7 +164,7 @@ if visao == "Chat com a VERA":
 elif visao == "Painel de contratos":
     st.subheader("Painel deterministico de contratos (48 ativos)")
 
-    col_f1, col_f2 = st.columns(2)
+    col_f1, col_f2, col_f3 = st.columns(3)
     with col_f1:
         filtro_status = st.segmented_control(
             "Filtrar por status",
@@ -177,12 +177,30 @@ elif visao == "Painel de contratos":
             options=["Todos", "Shopping", "Posto_DriveThru", "Food_Truck"],
             default="Todos",
         )
+    with col_f3:
+        filtro_abc = st.segmented_control(
+            "Curva ABC (Pareto)",
+            options=["Todas", "A", "B", "C"],
+            default="Todas",
+        )
+
+    limiar_risco = st.slider(
+        "Limiar minimo de Score de Risco (0 = todos | mais baixo = maior Recall | mais alto = foco nos mais graves)",
+        min_value=0,
+        max_value=100,
+        value=0,
+        step=5,
+    )
 
     df_filtrado = df.copy()
     if filtro_status and filtro_status != "Todos":
         df_filtrado = filtrar_contratos(df_filtrado, "status", filtro_status)
     if filtro_canal and filtro_canal != "Todos":
         df_filtrado = filtrar_contratos(df_filtrado, "formato_loja", filtro_canal)
+    if filtro_abc and filtro_abc != "Todas":
+        df_filtrado = filtrar_contratos(df_filtrado, "classe_abc", filtro_abc)
+    if limiar_risco > 0:
+        df_filtrado = df_filtrado[df_filtrado["score_risco"] >= limiar_risco]
 
     col_g1, col_g2 = st.columns(2)
     with col_g1:
@@ -216,9 +234,11 @@ elif visao == "Painel de contratos":
                     "saldo_restante",
                     "dias_para_vencer",
                     "validacao_fiscal",
+                    "classe_abc",
+                    "score_risco",
                     "status",
                 ]
-            ],
+            ].sort_values("score_risco", ascending=False),
             hide_index=True,
             alt="Tabela de 48 contratos terceirizados das lojas com saldo calculado e status",
         )
