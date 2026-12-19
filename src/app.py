@@ -27,6 +27,27 @@ st.set_page_config(
     layout="wide",
 )
 
+ROTULOS_STATUS = {
+    "Todos": "Todos",
+    "CRITICO": "Crítico",
+    "ATENCAO": "Atenção",
+    "OK": "Em dia",
+}
+
+ROTULOS_FORMATO = {
+    "Todos": "Todos",
+    "Shopping": "Shopping",
+    "Posto_DriveThru": "Posto / Drive-Thru",
+    "Food_Truck": "Food Truck",
+}
+
+ROTULOS_ABC = {
+    "Todas": "Todas",
+    "A": "Classe A (maior impacto)",
+    "B": "Classe B",
+    "C": "Classe C",
+}
+
 
 @st.cache_data(ttl="10m")
 def obter_base_auditada():
@@ -56,17 +77,29 @@ def formatar_brl(valor):
     return f"R$ {texto}"
 
 
+def limpar_nome_servico(nome):
+    """Transforma nomes tecnicos com underline em rotulos legiveis."""
+    mapa = {
+        "Aluguel_Condominio": "Aluguel e Condomínio",
+        "Manutencao_Cozinha_Frio": "Manutenção Cozinha/Frio",
+        "Limpeza_Dedetizacao": "Limpeza e Dedetização",
+        "Seguranca_Patrimonial": "Segurança Patrimonial",
+        "Insumos_Embalagens": "Insumos e Embalagens",
+        "Delivery_Ultima_Milha": "Delivery (Última Milha)",
+        "TI_PDV_Conectividade": "TI, PDV e Conectividade",
+        "Reforma_Equipamento_CAPEX": "Reforma e Equipamentos (CAPEX)",
+    }
+    return mapa.get(nome, str(nome).replace("_", " "))
+
+
 # Inicializa historico do chat
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
 df = obter_base_auditada()
 df_hist = obter_historico_mensal()
-resumo_fin = resumo_opex_capex(df)
 
 total_contratado = float(df["valor_contratado"].sum())
-total_gasto = float(df["valor_gasto"].sum())
-saldo_total = float(df["saldo_restante"].sum())
 qtd_criticos = int((df["status"] == "CRITICO").sum())
 qtd_atencao = int((df["status"] == "ATENCAO").sum())
 qtd_ok = int((df["status"] == "OK").sum())
@@ -74,43 +107,48 @@ qtd_ok = int((df["status"] == "OK").sum())
 kpis_macro = calcular_kpis_executivos(df)
 
 # Cabecalho
-st.title(":material/verified_user: VERA — Auditoria de contratos")
+st.title(":material/verified_user: VERA — Auditoria de Contratos")
 st.caption(
-    "Brasa & Bloco Franchising S.A. · 48 contratos ativos (Lojas_Operacao) "
-    "· Historico 5 anos (2022-2026) · Motor Python + Gemini API"
+    "Brasa & Bloco Franchising S.A. · 48 contratos ativos das lojas · Histórico 2022–2026 · "
+    "Cálculos auditados em Python + Assistente IA"
 )
 
-# Linha de KPIs principais
+# Linha de KPIs principais (visao geral imediata)
 with st.container(horizontal=True):
     st.metric("Total contratado", formatar_brl(total_contratado), border=True)
-    st.metric("Burn rate medio", f"{kpis_macro['burn_medio_pct']:.1f}%", border=True)
-    st.metric("Exposicao critica", formatar_brl(kpis_macro["exposicao_critica_brl"]), border=True)
-    st.metric("Validacao fiscal", f"{kpis_macro['validacao_fiscal_pct']:.1f}%", border=True)
-    st.metric("Criticos / Atencao / OK", f"{qtd_criticos} / {qtd_atencao} / {qtd_ok}", border=True)
+    st.metric("Consumo médio (Burn Rate)", f"{kpis_macro['burn_medio_pct']:.1f}%", border=True)
+    st.metric("Valor em risco crítico", formatar_brl(kpis_macro["exposicao_critica_brl"]), border=True)
+    st.metric("Validação fiscal", f"{kpis_macro['validacao_fiscal_pct']:.1f}%", border=True)
+    st.metric("Críticos / Atenção / Em dia", f"{qtd_criticos} / {qtd_atencao} / {qtd_ok}", border=True)
 
 # Sidebar persistente em todas as abas
 with st.sidebar:
-    st.header(":material/tune: Controles da sessao")
+    st.header(":material/tune: Controles da sessão")
     st.markdown(
-        "**Escopo da VERA:** Analista de Dados de Contratos (`OPEX`/`CAPEX`, "
-        "saldos, prazos, validacao fiscal, qualidade de cadastro e evolucao temporal 2022-2026)."
+        "**O que a VERA analisa:** contratos terceirizados das lojas (`OPEX` e `CAPEX`), "
+        "saldos, vencimentos, validação fiscal, qualidade de cadastro e evolução de 2022 a 2026."
     )
     if st.button(":material/delete_sweep: Limpar conversa", width="stretch"):
         st.session_state.messages = []
         st.rerun()
 
-# Navegacao principal da pagina
+# Navegacao principal em jornada gradual (1 -> 2 -> 3)
 visao = st.segmented_control(
-    "Navegacao",
-    options=["Chat com a VERA", "Painel de contratos", "Evolucao 5 anos"],
-    default="Chat com a VERA",
+    "Navegação",
+    options=[
+        "1. Conversar com a VERA",
+        "2. Explorar contratos",
+        "3. Evolução 5 anos",
+    ],
+    default="1. Conversar com a VERA",
     label_visibility="collapsed",
 )
 
-if visao == "Chat com a VERA":
+if visao == "1. Conversar com a VERA":
     st.subheader("Converse com a VERA")
     st.caption(
-        "A VERA responde no padrao executivo (Piramide de Minto e Linguagem Simples) usando apenas os numeros validados pelo Python."
+        "Comece por uma pergunta sugerida abaixo ou escreva sua dúvida. "
+        "Todas as respostas usam apenas dados validados pelo Python."
     )
 
     for msg in st.session_state.messages:
@@ -118,30 +156,31 @@ if visao == "Chat com a VERA":
         with st.chat_message(msg["role"], avatar=avatar):
             st.markdown(msg["content"])
 
+    # Jornada gradual de perguntas: Panorama -> Risco atual -> Historico -> Limite da base
     SUGESTOES = {
-        ":red[:material/warning:] Quais contratos criticos priorizar hoje?": (
-            "Quais contratos criticos devo priorizar hoje?"
-        ),
-        ":blue[:material/account_balance:] Resumo financeiro OPEX x CAPEX": (
+        ":blue[:material/account_balance:] 1. Panorama: quanto já gastamos em OPEX e CAPEX?": (
             "Me mostre o resumo financeiro separado por OPEX e CAPEX."
         ),
-        ":violet[:material/trending_up:] Evolucao dos ultimos 5 anos (melhora/piora)": (
-            "Analise a evolucao anual dos contratos de 2022 a 2026: em qual ano piorou e como melhoramos?"
+        ":red[:material/warning:] 2. Urgências: quais contratos críticos priorizar hoje?": (
+            "Quais contratos críticos devo priorizar hoje?"
         ),
-        ":orange[:material/shield:] Testar anti-alucinacao (fazenda de gado)": (
-            "Como estao os contratos da fazenda de gado e da plantacao de trigo?"
+        ":violet[:material/trending_up:] 3. Histórico: como evoluímos de 2022 a 2026?": (
+            "Analise a evolução anual dos contratos de 2022 a 2026: em qual ano piorou e como melhoramos?"
+        ),
+        ":orange[:material/shield:] 4. Escopo: consigo ver os contratos da fazenda de gado?": (
+            "Como estão os contratos da fazenda de gado e da plantação de trigo?"
         ),
     }
 
     prompt = st.chat_input(
-        "Pergunte sobre contratos, saldos OPEX/CAPEX, evolucao 2022-2026 ou desvios...",
+        "Pergunte sobre contratos, saldos, vencimentos ou evolução de 2022 a 2026...",
         submit_mode="disable",
     )
 
     if not st.session_state.messages:
         slot_sugestoes = st.empty()
         selecionada = slot_sugestoes.pills(
-            "Exemplos de perguntas",
+            "Por onde começar",
             list(SUGESTOES.keys()),
             label_visibility="collapsed",
         )
@@ -160,40 +199,46 @@ if visao == "Chat com a VERA":
                 resposta = perguntar_vera(
                     prompt, df, api_key=obter_api_key(), df_hist=df_hist
                 )
-                status.update(label="Analise concluida com dados validados", state="complete")
+                status.update(label="Análise concluída com dados validados", state="complete")
             st.markdown(resposta)
 
         st.session_state.messages.append({"role": "assistant", "content": resposta})
 
-elif visao == "Painel de contratos":
-    st.subheader("Painel deterministico de contratos (48 ativos)")
+elif visao == "2. Explorar contratos":
+    st.subheader("Explorar contratos das lojas (48 ativos)")
+    st.caption(
+        "Use os filtros abaixo para ir do geral ao detalhe e isolar rapidamente os contratos que precisam de ação."
+    )
 
     col_f1, col_f2 = st.columns([1.2, 1.8])
     with col_f1:
         filtro_status = st.segmented_control(
-            "Filtrar por status",
+            "Situação do contrato",
             options=["Todos", "CRITICO", "ATENCAO", "OK"],
+            format_func=lambda x: ROTULOS_STATUS[x],
             default="Todos",
         )
     with col_f2:
         filtro_canal = st.segmented_control(
-            "Filtrar por formato de loja",
+            "Formato de loja",
             options=["Todos", "Shopping", "Posto_DriveThru", "Food_Truck"],
+            format_func=lambda x: ROTULOS_FORMATO[x],
             default="Todos",
         )
 
-    col_f3, col_f4 = st.columns([1.2, 1.8], vertical_alignment="bottom")
+    col_f3, col_f4 = st.columns([1.5, 1.5], vertical_alignment="bottom")
     with col_f3:
         filtro_abc = st.segmented_control(
-            "Curva ABC (Pareto)",
+            "Importância financeira (Curva ABC)",
             options=["Todas", "A", "B", "C"],
+            format_func=lambda x: ROTULOS_ABC[x],
             default="Todas",
         )
     with col_f4:
-        apenas_excecoes = st.toggle("Matriz de excecao (so desvios)", value=False)
+        apenas_excecoes = st.toggle("Mostrar apenas contratos com pendências", value=False)
 
     limiar_risco = st.slider(
-        "Limiar minimo de Score de Risco (0 = todos | mais baixo = maior Recall | mais alto = foco nos mais graves)",
+        "Nível mínimo de risco para exibir (0 = todos · 40+ = críticos · 80+ = urgência máxima)",
         min_value=0,
         max_value=100,
         value=0,
@@ -217,62 +262,94 @@ elif visao == "Painel de contratos":
         df_filtrado = df_filtrado[df_filtrado["score_risco"] >= limiar_risco]
 
     df_graficos = df_filtrado if len(df_filtrado) > 0 else df
-    resumo_fin_filtrado = resumo_opex_capex(df_graficos)
+    resumo_fin_filtrado = resumo_opex_capex(df_graficos)[
+        ["valor_contratado", "valor_gasto"]
+    ].rename(columns={"valor_contratado": "Contratado", "valor_gasto": "Gasto"})
 
     col_g1, col_g2 = st.columns(2)
     with col_g1:
         with st.container(border=True):
             st.markdown("**Contratado x Gasto por modalidade (OPEX e CAPEX)**")
             st.bar_chart(
-                resumo_fin_filtrado[["valor_contratado", "valor_gasto"]],
+                resumo_fin_filtrado,
                 stack=False,
-                alt="Grafico de barras lado a lado comparando valor contratado e gasto por OPEX e CAPEX",
+                alt="Gráfico de barras lado a lado comparando valor contratado e gasto por OPEX e CAPEX",
             )
     with col_g2:
         with st.container(border=True):
-            st.markdown("**Total gasto por tipo de servico**")
-            gasto_servico = df_graficos.groupby("servico")["valor_gasto"].sum()
+            st.markdown("**Total gasto por tipo de serviço**")
+            gasto_servico = (
+                df_graficos.assign(servico_legivel=df_graficos["servico"].map(limpar_nome_servico))
+                .groupby("servico_legivel")["valor_gasto"]
+                .sum()
+                .rename("Total gasto (R$)")
+            )
             st.bar_chart(
                 gasto_servico,
-                alt="Grafico de barras com o total gasto por tipo de servico terceirizado",
+                alt="Gráfico de barras com o total gasto por tipo de serviço terceirizado",
             )
+
+    df_tabela = df_filtrado[
+        [
+            "id_contrato",
+            "loja",
+            "fornecedor",
+            "formato_loja",
+            "modalidade",
+            "servico",
+            "valor_contratado",
+            "saldo_restante",
+            "burn_rate_pct",
+            "dias_para_vencer",
+            "campos_faltantes",
+            "validacao_fiscal",
+            "classe_abc",
+            "score_risco",
+            "status",
+        ]
+    ].sort_values("score_risco", ascending=False).copy()
+
+    df_tabela["formato_loja"] = df_tabela["formato_loja"].map(lambda x: ROTULOS_FORMATO.get(x, x))
+    df_tabela["servico"] = df_tabela["servico"].map(limpar_nome_servico)
+    df_tabela["status"] = df_tabela["status"].map(lambda x: ROTULOS_STATUS.get(x, x))
+    df_tabela["validacao_fiscal"] = df_tabela["validacao_fiscal"].replace({"Nao": "Não"})
 
     with st.container(border=True):
         st.markdown(f"**Contratos exibidos ({len(df_filtrado)} de {len(df)})**")
         st.dataframe(
-            df_filtrado[
-                [
-                    "id_contrato",
-                    "loja",
-                    "fornecedor",
-                    "formato_loja",
-                    "modalidade",
-                    "servico",
-                    "valor_contratado",
-                    "saldo_restante",
-                    "burn_rate_pct",
-                    "dias_para_vencer",
-                    "campos_faltantes",
-                    "validacao_fiscal",
-                    "classe_abc",
-                    "score_risco",
-                    "status",
-                ]
-            ].sort_values("score_risco", ascending=False),
+            df_tabela,
             hide_index=True,
-            alt="Tabela de 48 contratos terceirizados das lojas com saldo calculado e status",
+            column_config={
+                "id_contrato": st.column_config.TextColumn("Contrato"),
+                "loja": st.column_config.TextColumn("Unidade"),
+                "fornecedor": st.column_config.TextColumn("Fornecedor"),
+                "formato_loja": st.column_config.TextColumn("Formato"),
+                "modalidade": st.column_config.TextColumn("Modalidade"),
+                "servico": st.column_config.TextColumn("Serviço"),
+                "valor_contratado": st.column_config.NumberColumn("Contratado (R$)", format="localized"),
+                "saldo_restante": st.column_config.NumberColumn("Saldo (R$)", format="localized"),
+                "burn_rate_pct": st.column_config.NumberColumn("Consumo (%)", format="%.1f%%"),
+                "dias_para_vencer": st.column_config.NumberColumn("Dias p/ vencer", format="%d"),
+                "campos_faltantes": st.column_config.NumberColumn("Campos faltantes", format="%d"),
+                "validacao_fiscal": st.column_config.TextColumn("Fiscal OK?"),
+                "classe_abc": st.column_config.TextColumn("Curva ABC"),
+                "score_risco": st.column_config.NumberColumn("Risco (0–100)", format="%d"),
+                "status": st.column_config.TextColumn("Situação"),
+            },
+            alt="Tabela de contratos terceirizados das lojas com saldo, consumo, risco e situação",
         )
 
 else:
-    st.subheader("Evolucao temporal dos contratos (2022 a 2026)")
+    st.subheader("Evolução histórica dos contratos (2022 a 2026)")
     st.caption(
-        "Acompanhe lancamentos mensais e consolidados anuais para identificar periodos de piora (2024) e melhora (2025-2026)."
+        "Compare a visão anual (tendência geral) com a visão mensal (detalhe de 60 meses) "
+        "para acompanhar a queda de controle em 2024 e a recuperação em 2025–2026."
     )
 
     col_t1, col_t2 = st.columns(2)
     with col_t1:
         granularidade = st.segmented_control(
-            "Visao temporal",
+            "Visão do período",
             options=["Anual (5 anos)", "Mensal (60 meses)"],
             default="Anual (5 anos)",
         )
@@ -291,11 +368,9 @@ else:
         serie = (
             df_h.groupby("ano")
             .agg(
-                valor_orcado=("valor_orcado", "sum"),
-                valor_realizado=("valor_realizado", "sum"),
-                desvio_brl=("desvio_brl", "sum"),
-                contratos_criticos=("contratos_criticos", "mean"),
-                conformidade_pct=("conformidade_pct", "mean"),
+                Orçado=("valor_orcado", "sum"),
+                Realizado=("valor_realizado", "sum"),
+                Conformidade=("conformidade_pct", "mean"),
             )
             .round(2)
         )
@@ -304,11 +379,9 @@ else:
         serie = (
             df_h.groupby("ano_mes")
             .agg(
-                valor_orcado=("valor_orcado", "sum"),
-                valor_realizado=("valor_realizado", "sum"),
-                desvio_brl=("desvio_brl", "sum"),
-                contratos_criticos=("contratos_criticos", "sum"),
-                conformidade_pct=("conformidade_pct", "mean"),
+                Orçado=("valor_orcado", "sum"),
+                Realizado=("valor_realizado", "sum"),
+                Conformidade=("conformidade_pct", "mean"),
             )
             .round(2)
         )
@@ -316,32 +389,32 @@ else:
     col_e1, col_e2 = st.columns(2)
     with col_e1:
         with st.container(border=True):
-            st.markdown("**Evolucao Financeira: Orcado x Realizado (R$)**")
+            st.markdown("**Evolução Financeira: Orçado x Realizado (R$)**")
             st.line_chart(
-                serie[["valor_orcado", "valor_realizado"]],
-                alt="Grafico de linha comparando valor orcado e realizado ao longo dos ultimos 5 anos",
+                serie[["Orçado", "Realizado"]],
+                alt="Gráfico de linha comparando valor orçado e realizado ao longo dos últimos 5 anos",
             )
     with col_e2:
         with st.container(border=True):
-            st.markdown("**Evolucao de Governanca: Taxa de Conformidade (%)**")
+            st.markdown("**Evolução de Governança: Taxa de Conformidade (%)**")
             st.line_chart(
-                serie[["conformidade_pct"]],
-                alt="Grafico de linha da taxa de conformidade contratual mostrando queda em 2024 e recuperacao em 2025-2026",
+                serie[["Conformidade"]],
+                alt="Gráfico de linha da taxa de conformidade contratual mostrando queda em 2024 e recuperação em 2025-2026",
             )
 
     with st.container(border=True):
-        st.markdown("**Consolidado Anual (2022-2026)**")
+        st.markdown("**Consolidado Anual (2022–2026)**")
         st.dataframe(
             resumo_anual_historico(df_h).reset_index(),
             hide_index=True,
             column_config={
                 "ano": st.column_config.NumberColumn("Ano", format="%d"),
-                "valor_orcado": st.column_config.NumberColumn("Orcado (BRL)", format="localized"),
-                "valor_realizado": st.column_config.NumberColumn("Realizado (BRL)", format="localized"),
-                "desvio_brl": st.column_config.NumberColumn("Desvio (BRL)", format="localized"),
-                "media_criticos_mes": st.column_config.NumberColumn("Media Criticos/Mes", format="%.2f"),
+                "valor_orcado": st.column_config.NumberColumn("Orçado (R$)", format="localized"),
+                "valor_realizado": st.column_config.NumberColumn("Realizado (R$)", format="localized"),
+                "desvio_brl": st.column_config.NumberColumn("Desvio (R$)", format="localized"),
+                "media_criticos_mes": st.column_config.NumberColumn("Média Críticos/Mês", format="%.2f"),
                 "conformidade_media_pct": st.column_config.NumberColumn("Conformidade (%)", format="%.2f%%"),
                 "desvio_pct": st.column_config.NumberColumn("Desvio (%)", format="%.2f%%"),
             },
-            alt="Tabela consolidada anual de orcamento, realizado, desvio e conformidade de 2022 a 2026",
+            alt="Tabela consolidada anual de orçamento, realizado, desvio e conformidade de 2022 a 2026",
         )
