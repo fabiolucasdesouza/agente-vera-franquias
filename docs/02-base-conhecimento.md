@@ -6,7 +6,8 @@ A base inicial da **VERA** representa os contratos terceirizados do elo **`Lojas
 
 | Arquivo | Formato | Utilização na VERA |
 |---------|---------|--------------------|
-| `data/contratos_lojas.csv` | CSV (`;`) | Cadastro consolidado de 10 contratos terceirizados das lojas (`OPEX` e `CAPEX`), cobrindo os 3 formatos de loja e os 8 tipos de serviço |
+| `data/contratos_lojas.csv` | CSV (`;`) | Cadastro consolidado de **48 contratos ativos** (6 lojas × 8 serviços, `OPEX` e `CAPEX`, totalizando R\$ 4.039.200,00 contratados: 31 `OK`, 10 `ATENCAO` e 7 `CRITICO`) |
+| `data/historico_mensal.csv` | CSV (`;`) | Série temporal mensal dos últimos **5 anos (2022 a 2026 — 60 meses × 2 modalidades = 120 linhas)** com orçado, realizado, desvio, contratos críticos e taxa de conformidade (mostrando piora em 2024 com desvio de +12,31% e melhora em 2026 com -0,84% e 82,2% de conformidade) |
 
 ---
 

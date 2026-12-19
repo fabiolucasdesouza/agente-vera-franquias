@@ -1,6 +1,6 @@
 """
 VERA - Validacao Executiva de Risco e Auditoria (v1)
-Motor deterministico + integracao Gemini API para Analise de Contratos
+Motor deterministico + analise temporal (5 anos) + integracao Gemini API
 Brasa & Bloco Franchising S.A. (elo inicial: Lojas_Operacao)
 """
 
@@ -20,7 +20,9 @@ from prompts import SYSTEM_PROMPT
 
 load_dotenv()  # carrega GEMINI_API_KEY do arquivo .env (ambiente local)
 
-CAMINHO_BASE = Path(__file__).resolve().parent.parent / "data" / "contratos_lojas.csv"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+CAMINHO_BASE = DATA_DIR / "contratos_lojas.csv"
+CAMINHO_HISTORICO = DATA_DIR / "historico_mensal.csv"
 
 
 def carregar_dados(caminho_arquivo=CAMINHO_BASE):
@@ -29,6 +31,30 @@ def carregar_dados(caminho_arquivo=CAMINHO_BASE):
     df = calcular_saldo(df)
     df["status"] = df.apply(classificar_contrato, axis=1)
     return df
+
+
+def carregar_historico(caminho_arquivo=CAMINHO_HISTORICO):
+    """Le o CSV de historico mensal (ultimos 5 anos: 2022 a 2026)."""
+    return pd.read_csv(caminho_arquivo, sep=";")
+
+
+def resumo_anual_historico(df_hist):
+    """Consolida o historico mensal em indicadores anuais de evolucao (melhora/piora)."""
+    anual = (
+        df_hist.groupby("ano")
+        .agg(
+            valor_orcado=("valor_orcado", "sum"),
+            valor_realizado=("valor_realizado", "sum"),
+            desvio_brl=("desvio_brl", "sum"),
+            media_criticos_mes=("contratos_criticos", "mean"),
+            conformidade_media_pct=("conformidade_pct", "mean"),
+        )
+        .round(2)
+    )
+    anual["desvio_pct"] = (
+        (anual["desvio_brl"] / anual["valor_orcado"]) * 100
+    ).round(2)
+    return anual
 
 
 def calcular_saldo(df):
@@ -85,13 +111,13 @@ def filtrar_contratos(df, coluna, valor):
     return df[df[coluna] == valor]
 
 
-def montar_contexto_ia(df):
+def montar_contexto_ia(df, df_hist=None):
     """Transforma os dados ja calculados pelo Python em texto enxuto para a IA."""
     resumo_fin = resumo_opex_capex(df).to_string()
+    contagem_status = df["status"].value_counts().to_string()
     tabela = df[
         [
             "id_contrato",
-            "elo_cadeia",
             "loja",
             "formato_loja",
             "modalidade",
@@ -106,10 +132,23 @@ def montar_contexto_ia(df):
             "descricao",
         ]
     ].to_string(index=False)
-    return f"RESUMO OPEX x CAPEX:\n{resumo_fin}\n\nCONTRATOS CALCULADOS:\n{tabela}"
+
+    bloco_hist = ""
+    if df_hist is not None:
+        bloco_hist = (
+            "\n\nEVOLUCAO ANUAL (ULTIMOS 5 ANOS - 2022 A 2026):\n"
+            + resumo_anual_historico(df_hist).to_string()
+        )
+
+    return (
+        f"RESUMO OPEX x CAPEX (48 CONTRATOS ATIVOS - ELO Lojas_Operacao):\n{resumo_fin}\n\n"
+        f"CONTAGEM POR STATUS:\n{contagem_status}"
+        f"{bloco_hist}\n\n"
+        f"DETALHE DOS CONTRATOS CALCULADOS:\n{tabela}"
+    )
 
 
-def perguntar_vera(pergunta, df, api_key=None):
+def perguntar_vera(pergunta, df, api_key=None, df_hist=None):
     """Envia a pergunta e os dados validados para o Gemini com try/except."""
     try:
         chave = api_key or os.getenv("GEMINI_API_KEY")
@@ -117,7 +156,7 @@ def perguntar_vera(pergunta, df, api_key=None):
             return "Chave GEMINI_API_KEY nao encontrada. Configure o arquivo .env (local) ou Secrets (na nuvem)."
 
         client = genai.Client(api_key=chave)
-        contexto = montar_contexto_ia(df)
+        contexto = montar_contexto_ia(df, df_hist=df_hist)
         prompt_usuario = (
             f"DADOS VALIDADOS PELO PYTHON:\n{contexto}\n\n"
             f"PERGUNTA DO ANALISTA:\n{pergunta}"
@@ -136,7 +175,7 @@ def perguntar_vera(pergunta, df, api_key=None):
         return f"Erro ao consultar a IA (confira a chave ou sua internet): {erro}"
 
 
-def executar_menu(df):
+def executar_menu(df, df_hist):
     """Menu interativo da VERA no terminal para o Analista de Dados de Contratos."""
     while True:
         print("\n=== VERA | Brasa & Bloco Franchising S.A. (Lojas_Operacao) ===")
@@ -144,8 +183,9 @@ def executar_menu(df):
         print("2 - Ver contratos CRITICOS")
         print("3 - Filtrar por formato de loja (Shopping / Posto_DriveThru / Food_Truck)")
         print("4 - Total gasto por tipo de servico")
-        print("5 - Abrir tabela completa no navegador")
+        print("5 - Evolucao anual (ultimos 5 anos: 2022-2026)")
         print("6 - Conversar com a VERA (IA Gemini)")
+        print("7 - Abrir tabela completa no navegador")
         print("0 - Sair")
 
         opcao = input("\nEscolha uma opcao: ").strip()
@@ -186,13 +226,17 @@ def executar_menu(df):
             print(df.groupby("servico")["valor_gasto"].sum())
 
         elif opcao == "5":
-            abrir_tabela(df)
-            print("\nTabela aberta no navegador!")
+            print("\n--- EVOLUCAO ANUAL (2022-2026) ---")
+            print(resumo_anual_historico(df_hist))
 
         elif opcao == "6":
             pergunta = input("\nPergunte algo para a VERA: ").strip()
             print("\n--- RESPOSTA DA VERA (IA) ---")
-            print(perguntar_vera(pergunta, df))
+            print(perguntar_vera(pergunta, df, df_hist=df_hist))
+
+        elif opcao == "7":
+            abrir_tabela(df)
+            print("\nTabela aberta no navegador!")
 
         elif opcao == "0":
             print("\nVERA encerrada. Ate a proxima conferencia!")
@@ -201,10 +245,11 @@ def executar_menu(df):
         else:
             print(
                 "\nVERA: Opcao fora do escopo. "
-                "Posso consultar apenas indicadores contratuais cadastrados (opcoes 0 a 6)."
+                "Posso consultar apenas indicadores contratuais cadastrados (opcoes 0 a 7)."
             )
 
 
 if __name__ == "__main__":
     df_contratos = carregar_dados()
-    executar_menu(df_contratos)
+    df_historico = carregar_historico()
+    executar_menu(df_contratos, df_historico)

@@ -11,7 +11,14 @@ import streamlit as st
 
 # Garante importacao dos modulos em src/ rodando localmente ou no Streamlit Community Cloud
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from vera import carregar_dados, filtrar_contratos, perguntar_vera, resumo_opex_capex
+from vera import (
+    carregar_dados,
+    carregar_historico,
+    filtrar_contratos,
+    perguntar_vera,
+    resumo_anual_historico,
+    resumo_opex_capex,
+)
 
 st.set_page_config(
     page_title="VERA | Brasa & Bloco Franchising S.A.",
@@ -22,8 +29,14 @@ st.set_page_config(
 
 @st.cache_data(ttl="10m")
 def obter_base_auditada():
-    """Carrega e audita a base de contratos em cache."""
+    """Carrega e audita a base atual de contratos (48 linhas) em cache."""
     return carregar_dados()
+
+
+@st.cache_data(ttl="10m")
+def obter_historico_mensal():
+    """Carrega o historico mensal dos ultimos 5 anos (2022-2026) em cache."""
+    return carregar_historico()
 
 
 def obter_api_key():
@@ -47,6 +60,7 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 
 df = obter_base_auditada()
+df_hist = obter_historico_mensal()
 resumo_fin = resumo_opex_capex(df)
 
 total_contratado = float(df["valor_contratado"].sum())
@@ -59,8 +73,8 @@ qtd_ok = int((df["status"] == "OK").sum())
 # Cabecalho
 st.title(":material/verified_user: VERA — Auditoria de contratos")
 st.caption(
-    "Brasa & Bloco Franchising S.A. · Elo ativo: Lojas_Operacao "
-    "(pronta para integracao vertical) · Motor Python + Gemini API"
+    "Brasa & Bloco Franchising S.A. · 48 contratos ativos (Lojas_Operacao) "
+    "· Historico 5 anos (2022-2026) · Motor Python + Gemini API"
 )
 
 # Linha de KPIs principais
@@ -74,7 +88,7 @@ with st.container(horizontal=True):
 # Navegacao principal da pagina
 visao = st.segmented_control(
     "Navegacao",
-    options=["Chat com a VERA", "Painel de contratos"],
+    options=["Chat com a VERA", "Painel de contratos", "Evolucao 5 anos"],
     default="Chat com a VERA",
     label_visibility="collapsed",
 )
@@ -85,24 +99,21 @@ if visao == "Chat com a VERA":
         "A VERA responde em DMAIC e Linguagem Simples usando apenas os numeros validados pelo Python."
     )
 
-    # Botao para limpar conversa na barra lateral
     with st.sidebar:
         st.header(":material/tune: Controles da sessao")
         st.markdown(
             "**Escopo da VERA:** Analista de Dados de Contratos (`OPEX`/`CAPEX`, "
-            "saldos, prazos, validacao fiscal e qualidade de cadastro)."
+            "saldos, prazos, validacao fiscal, qualidade de cadastro e evolucao temporal 2022-2026)."
         )
         if st.button(":material/delete_sweep: Limpar conversa", width="stretch"):
             st.session_state.messages = []
             st.rerun()
 
-    # Exibe historico
     for msg in st.session_state.messages:
         avatar = ":material/verified_user:" if msg["role"] == "assistant" else None
         with st.chat_message(msg["role"], avatar=avatar):
             st.markdown(msg["content"])
 
-    # Sugestoes clicaveis antes da primeira mensagem
     SUGESTOES = {
         ":red[:material/warning:] Quais contratos criticos priorizar hoje?": (
             "Quais contratos criticos devo priorizar hoje?"
@@ -110,8 +121,8 @@ if visao == "Chat com a VERA":
         ":blue[:material/account_balance:] Resumo financeiro OPEX x CAPEX": (
             "Me mostre o resumo financeiro separado por OPEX e CAPEX."
         ),
-        ":green[:material/local_shipping:] Contratos de Food_Truck": (
-            "Como estao os contratos das lojas no formato Food_Truck?"
+        ":violet[:material/trending_up:] Evolucao dos ultimos 5 anos (melhora/piora)": (
+            "Analise a evolucao anual dos contratos de 2022 a 2026: em qual ano piorou e como melhoramos?"
         ),
         ":orange[:material/shield:] Testar anti-alucinacao (fazenda de gado)": (
             "Como estao os contratos da fazenda de gado e da plantacao de trigo?"
@@ -119,7 +130,7 @@ if visao == "Chat com a VERA":
     }
 
     prompt = st.chat_input(
-        "Pergunte sobre contratos, saldos OPEX/CAPEX, prazos ou desvios...",
+        "Pergunte sobre contratos, saldos OPEX/CAPEX, evolucao 2022-2026 ou desvios...",
         submit_mode="disable",
     )
 
@@ -142,14 +153,16 @@ if visao == "Chat com a VERA":
 
         with st.chat_message("assistant", avatar=":material/verified_user:"):
             with st.status(":shimmer[Consultando dados validados em Python...]", type="compact") as status:
-                resposta = perguntar_vera(prompt, df, api_key=obter_api_key())
+                resposta = perguntar_vera(
+                    prompt, df, api_key=obter_api_key(), df_hist=df_hist
+                )
                 status.update(label="Analise concluida com dados validados", state="complete")
             st.markdown(resposta)
 
         st.session_state.messages.append({"role": "assistant", "content": resposta})
 
-else:
-    st.subheader("Painel deterministico de contratos")
+elif visao == "Painel de contratos":
+    st.subheader("Painel deterministico de contratos (48 ativos)")
 
     col_f1, col_f2 = st.columns(2)
     with col_f1:
@@ -207,5 +220,79 @@ else:
                 ]
             ],
             hide_index=True,
-            alt="Tabela de contratos terceirizados das lojas com saldo calculado e status",
+            alt="Tabela de 48 contratos terceirizados das lojas com saldo calculado e status",
+        )
+
+else:
+    st.subheader("Evolucao temporal dos contratos (2022 a 2026)")
+    st.caption(
+        "Acompanhe lancamentos mensais e consolidados anuais para identificar periodos de piora (2024) e melhora (2025-2026)."
+    )
+
+    col_t1, col_t2 = st.columns(2)
+    with col_t1:
+        granularidade = st.segmented_control(
+            "Visao temporal",
+            options=["Anual (5 anos)", "Mensal (60 meses)"],
+            default="Anual (5 anos)",
+        )
+    with col_t2:
+        filtro_mod = st.segmented_control(
+            "Modalidade",
+            options=["Todas", "OPEX", "CAPEX"],
+            default="Todas",
+        )
+
+    df_h = df_hist.copy()
+    if filtro_mod and filtro_mod != "Todas":
+        df_h = df_h[df_h["modalidade"] == filtro_mod]
+
+    if granularidade == "Anual (5 anos)":
+        serie = (
+            df_h.groupby("ano")
+            .agg(
+                valor_orcado=("valor_orcado", "sum"),
+                valor_realizado=("valor_realizado", "sum"),
+                desvio_brl=("desvio_brl", "sum"),
+                contratos_criticos=("contratos_criticos", "mean"),
+                conformidade_pct=("conformidade_pct", "mean"),
+            )
+            .round(2)
+        )
+        serie.index = serie.index.astype(str)
+    else:
+        serie = (
+            df_h.groupby("ano_mes")
+            .agg(
+                valor_orcado=("valor_orcado", "sum"),
+                valor_realizado=("valor_realizado", "sum"),
+                desvio_brl=("desvio_brl", "sum"),
+                contratos_criticos=("contratos_criticos", "sum"),
+                conformidade_pct=("conformidade_pct", "mean"),
+            )
+            .round(2)
+        )
+
+    col_e1, col_e2 = st.columns(2)
+    with col_e1:
+        with st.container(border=True):
+            st.markdown("**Evolucao Financeira: Orcado x Realizado (R$)**")
+            st.line_chart(
+                serie[["valor_orcado", "valor_realizado"]],
+                alt="Grafico de linha comparando valor orcado e realizado ao longo dos ultimos 5 anos",
+            )
+    with col_e2:
+        with st.container(border=True):
+            st.markdown("**Evolucao de Governanca: Taxa de Conformidade (%)**")
+            st.line_chart(
+                serie[["conformidade_pct"]],
+                alt="Grafico de linha da taxa de conformidade contratual mostrando queda em 2024 e recuperacao em 2025-2026",
+            )
+
+    with st.container(border=True):
+        st.markdown("**Consolidado Anual (2022-2026)**")
+        st.dataframe(
+            resumo_anual_historico(df_h).reset_index(),
+            hide_index=True,
+            alt="Tabela consolidada anual de orcamento, realizado, desvio e conformidade de 2022 a 2026",
         )

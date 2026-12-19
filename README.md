@@ -23,7 +23,8 @@ Seguindo exatamente os 6 passos do desafio da DIO:
 agente-vera-franquias/
 ├── README.md                           # Visão geral do projeto
 ├── data/
-│   └── contratos_lojas.csv             # Base enxuta de 10 contratos (Lojas_Operacao)
+│   ├── contratos_lojas.csv             # Base atual de 48 contratos (6 lojas x 8 serviços - Lojas_Operacao)
+│   └── historico_mensal.csv            # Histórico temporal de 5 anos (2022-2026, 60 meses x OPEX/CAPEX)
 ├── docs/
 │   ├── 01-documentacao-agente.md       # Passo 1: Caso de uso, persona, arquitetura e limites
 │   ├── 02-base-conhecimento.md         # Passo 2: Dicionário de dados e cenários de teste
