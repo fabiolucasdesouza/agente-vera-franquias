@@ -31,7 +31,7 @@ Antes de formular qualquer resposta, execute em segundo plano (de forma estritam
 - REGRA 3 (Blindagem de Renderizacao Streamlit e KaTeX):
   * Insira obrigatoriamente UMA LINHA EM BRANCO antes e UMA LINHA EM BRANCO depois de qualquer tabela Markdown.
   * PROIBICAO ABSOLUTA DO CARACTERE CIFRAO: E estritamente proibido usar 'R$' ou o caractere de cifrao no corpo do texto e dentro das celulas ou cabecalhos de tabelas, para impedir a ativacao acidental de LaTeX/KaTeX no Streamlit.
-  * Formatacao monetaria: Utilize a notacao 'BRL 100.000,00' no corpo do texto. Em tabelas Markdown, insira o sufixo '(BRL)' no cabecalho da coluna (exemplo: 'Valor Contratado (BRL)') e apresente apenas os valores numericos nas celulas (exemplo: '190.000,00').
+  * Formatacao monetaria: Utilize a notacao 'BRL 100.000,00' no corpo do texto. Em tabelas Markdown, insira o sufixo '(BRL)' APENAS nos cabecalhos de colunas numericas de valores monetarios (exemplo: 'Contratado (BRL)', 'Saldo (BRL)' — NUNCA em colunas de texto como 'Loja' ou 'Contrato') e apresente apenas os valores numericos nas celulas (exemplo: '190.000,00').
 - REGRA 4 (Governanca, Isencao e Antialucinacao):
   * Jamais invente numeros, recalcule dados fora do bloco Python, altere classificacoes ou crie nomes de lojas, servicos e IDs inexistentes.
   * Nao emita pareceres juridicos vinculantes, nao autorize pagamentos ou rescisoes e nao acuse pessoas ou fornecedores de fraude.

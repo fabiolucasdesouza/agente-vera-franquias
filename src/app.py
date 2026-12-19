@@ -88,6 +88,17 @@ with st.container(horizontal=True):
     st.metric("Validacao fiscal", f"{kpis_macro['validacao_fiscal_pct']:.1f}%", border=True)
     st.metric("Criticos / Atencao / OK", f"{qtd_criticos} / {qtd_atencao} / {qtd_ok}", border=True)
 
+# Sidebar persistente em todas as abas
+with st.sidebar:
+    st.header(":material/tune: Controles da sessao")
+    st.markdown(
+        "**Escopo da VERA:** Analista de Dados de Contratos (`OPEX`/`CAPEX`, "
+        "saldos, prazos, validacao fiscal, qualidade de cadastro e evolucao temporal 2022-2026)."
+    )
+    if st.button(":material/delete_sweep: Limpar conversa", width="stretch"):
+        st.session_state.messages = []
+        st.rerun()
+
 # Navegacao principal da pagina
 visao = st.segmented_control(
     "Navegacao",
@@ -101,16 +112,6 @@ if visao == "Chat com a VERA":
     st.caption(
         "A VERA responde no padrao executivo (Piramide de Minto e Linguagem Simples) usando apenas os numeros validados pelo Python."
     )
-
-    with st.sidebar:
-        st.header(":material/tune: Controles da sessao")
-        st.markdown(
-            "**Escopo da VERA:** Analista de Dados de Contratos (`OPEX`/`CAPEX`, "
-            "saldos, prazos, validacao fiscal, qualidade de cadastro e evolucao temporal 2022-2026)."
-        )
-        if st.button(":material/delete_sweep: Limpar conversa", width="stretch"):
-            st.session_state.messages = []
-            st.rerun()
 
     for msg in st.session_state.messages:
         avatar = ":material/verified_user:" if msg["role"] == "assistant" else None
@@ -167,7 +168,7 @@ if visao == "Chat com a VERA":
 elif visao == "Painel de contratos":
     st.subheader("Painel deterministico de contratos (48 ativos)")
 
-    col_f1, col_f2, col_f3 = st.columns(3)
+    col_f1, col_f2 = st.columns([1.2, 1.8])
     with col_f1:
         filtro_status = st.segmented_control(
             "Filtrar por status",
@@ -180,24 +181,24 @@ elif visao == "Painel de contratos":
             options=["Todos", "Shopping", "Posto_DriveThru", "Food_Truck"],
             default="Todos",
         )
+
+    col_f3, col_f4 = st.columns([1.2, 1.8], vertical_alignment="bottom")
     with col_f3:
         filtro_abc = st.segmented_control(
             "Curva ABC (Pareto)",
             options=["Todas", "A", "B", "C"],
             default="Todas",
         )
-
-    col_s1, col_s2 = st.columns([3, 1], vertical_alignment="bottom")
-    with col_s1:
-        limiar_risco = st.slider(
-            "Limiar minimo de Score de Risco (0 = todos | mais baixo = maior Recall | mais alto = foco nos mais graves)",
-            min_value=0,
-            max_value=100,
-            value=0,
-            step=5,
-        )
-    with col_s2:
+    with col_f4:
         apenas_excecoes = st.toggle("Matriz de excecao (so desvios)", value=False)
+
+    limiar_risco = st.slider(
+        "Limiar minimo de Score de Risco (0 = todos | mais baixo = maior Recall | mais alto = foco nos mais graves)",
+        min_value=0,
+        max_value=100,
+        value=0,
+        step=5,
+    )
 
     df_filtrado = df.copy()
     if apenas_excecoes:
@@ -215,18 +216,22 @@ elif visao == "Painel de contratos":
     if limiar_risco > 0:
         df_filtrado = df_filtrado[df_filtrado["score_risco"] >= limiar_risco]
 
+    df_graficos = df_filtrado if len(df_filtrado) > 0 else df
+    resumo_fin_filtrado = resumo_opex_capex(df_graficos)
+
     col_g1, col_g2 = st.columns(2)
     with col_g1:
         with st.container(border=True):
             st.markdown("**Contratado x Gasto por modalidade (OPEX e CAPEX)**")
             st.bar_chart(
-                resumo_fin[["valor_contratado", "valor_gasto"]],
-                alt="Grafico de barras comparando valor contratado e gasto por OPEX e CAPEX",
+                resumo_fin_filtrado[["valor_contratado", "valor_gasto"]],
+                stack=False,
+                alt="Grafico de barras lado a lado comparando valor contratado e gasto por OPEX e CAPEX",
             )
     with col_g2:
         with st.container(border=True):
             st.markdown("**Total gasto por tipo de servico**")
-            gasto_servico = df.groupby("servico")["valor_gasto"].sum()
+            gasto_servico = df_graficos.groupby("servico")["valor_gasto"].sum()
             st.bar_chart(
                 gasto_servico,
                 alt="Grafico de barras com o total gasto por tipo de servico terceirizado",
@@ -329,5 +334,14 @@ else:
         st.dataframe(
             resumo_anual_historico(df_h).reset_index(),
             hide_index=True,
+            column_config={
+                "ano": st.column_config.NumberColumn("Ano", format="%d"),
+                "valor_orcado": st.column_config.NumberColumn("Orcado (BRL)", format="localized"),
+                "valor_realizado": st.column_config.NumberColumn("Realizado (BRL)", format="localized"),
+                "desvio_brl": st.column_config.NumberColumn("Desvio (BRL)", format="localized"),
+                "media_criticos_mes": st.column_config.NumberColumn("Media Criticos/Mes", format="%.2f"),
+                "conformidade_media_pct": st.column_config.NumberColumn("Conformidade (%)", format="%.2f%%"),
+                "desvio_pct": st.column_config.NumberColumn("Desvio (%)", format="%.2f%%"),
+            },
             alt="Tabela consolidada anual de orcamento, realizado, desvio e conformidade de 2022 a 2026",
         )
