@@ -5,6 +5,7 @@ Brasa & Bloco Franchising S.A. (elo inicial: Lojas_Operacao)
 """
 
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -158,30 +159,79 @@ def filtrar_contratos(df, coluna, valor):
     return df[df[coluna] == valor]
 
 
-def montar_contexto_ia(df, df_hist=None):
-    """Transforma os dados ja calculados pelo Python em texto enxuto para a IA."""
-    resumo_fin = resumo_opex_capex(df).to_string()
+def montar_contexto_ia(df, df_hist=None, pergunta=""):
+    """Monta contexto enxuto e escalavel (agregacoes + Top 20 criticos + IDs citados)."""
+    kpis = calcular_kpis_executivos(df)
+    total_contratado = float(df["valor_contratado"].sum())
+    total_gasto = float(df["valor_gasto"].sum())
+    saldo_total = float(df["saldo_restante"].sum())
+    qtd_estourados = int((df["saldo_restante"] < 0).sum())
+    qtd_vencidos = int((df["dias_para_vencer"] < 0).sum())
+    qtd_sem_fiscal = int((df["validacao_fiscal"] == "Nao").sum())
+
+    resumo_fin = resumo_opex_capex(df).round(2).to_string()
+    resumo_formato = (
+        df.groupby("formato_loja")
+        .agg(
+            qtd=("id_contrato", "count"),
+            contratado=("valor_contratado", "sum"),
+            gasto=("valor_gasto", "sum"),
+            saldo=("saldo_restante", "sum"),
+            burn_medio_pct=("burn_rate_pct", "mean"),
+        )
+        .round(2)
+        .to_string()
+    )
+    resumo_abc = (
+        df.groupby("classe_abc")
+        .agg(
+            qtd=("id_contrato", "count"),
+            contratado=("valor_contratado", "sum"),
+            criticos=("status", lambda s: int((s == "CRITICO").sum())),
+        )
+        .round(2)
+        .to_string()
+    )
+    resumo_servico = (
+        df.groupby("servico")[["valor_contratado", "valor_gasto", "saldo_restante"]]
+        .sum()
+        .round(2)
+        .to_string()
+    )
     contagem_status = df["status"].value_counts().to_string()
-    tabela = df[
-        [
-            "id_contrato",
-            "loja",
-            "formato_loja",
-            "modalidade",
-            "servico",
-            "valor_contratado",
-            "valor_gasto",
-            "saldo_restante",
-            "burn_rate_pct",
-            "dias_para_vencer",
-            "campos_faltantes",
-            "validacao_fiscal",
-            "classe_abc",
-            "score_risco",
-            "status",
-            "descricao",
-        ]
-    ].to_string(index=False)
+
+    colunas_detalhe = [
+        "id_contrato",
+        "loja",
+        "formato_loja",
+        "modalidade",
+        "servico",
+        "valor_contratado",
+        "valor_gasto",
+        "saldo_restante",
+        "burn_rate_pct",
+        "dias_para_vencer",
+        "campos_faltantes",
+        "validacao_fiscal",
+        "classe_abc",
+        "score_risco",
+        "status",
+    ]
+    top_criticos = (
+        df.sort_values(["score_risco", "valor_contratado"], ascending=False)
+        .head(20)[colunas_detalhe]
+        .to_string(index=False)
+    )
+
+    bloco_citados = ""
+    ids_citados = re.findall(r"CT-BB-\d+", str(pergunta).upper())
+    if ids_citados:
+        df_citados = df[df["id_contrato"].isin(ids_citados)]
+        if len(df_citados) > 0:
+            bloco_citados = (
+                "\n\nCONTRATOS CITADOS NA PERGUNTA:\n"
+                + df_citados[colunas_detalhe + ["descricao"]].to_string(index=False)
+            )
 
     bloco_hist = ""
     if df_hist is not None:
@@ -191,10 +241,24 @@ def montar_contexto_ia(df, df_hist=None):
         )
 
     return (
-        f"RESUMO OPEX x CAPEX (48 CONTRATOS ATIVOS - ELO Lojas_Operacao):\n{resumo_fin}\n\n"
-        f"CONTAGEM POR STATUS:\n{contagem_status}"
+        f"KPIS MACRO ({len(df)} CONTRATOS ATIVOS - ELO Lojas_Operacao):\n"
+        f"- Total contratado: BRL {total_contratado:,.2f}\n"
+        f"- Total gasto: BRL {total_gasto:,.2f}\n"
+        f"- Saldo restante: BRL {saldo_total:,.2f}\n"
+        f"- Burn rate medio: {kpis['burn_medio_pct']:.1f}%\n"
+        f"- Validacao fiscal OK: {kpis['validacao_fiscal_pct']:.1f}%\n"
+        f"- Exposicao em contratos criticos: BRL {kpis['exposicao_critica_brl']:,.2f}\n"
+        f"- Contratos com saldo negativo (estouro): {qtd_estourados}\n"
+        f"- Contratos vencidos: {qtd_vencidos}\n"
+        f"- Contratos sem validacao fiscal: {qtd_sem_fiscal}\n\n"
+        f"CONTAGEM POR STATUS:\n{contagem_status}\n\n"
+        f"RESUMO OPEX x CAPEX:\n{resumo_fin}\n\n"
+        f"RESUMO POR FORMATO DE LOJA:\n{resumo_formato}\n\n"
+        f"RESUMO POR CURVA ABC:\n{resumo_abc}\n\n"
+        f"RESUMO POR SERVICO:\n{resumo_servico}"
         f"{bloco_hist}\n\n"
-        f"DETALHE DOS CONTRATOS CALCULADOS:\n{tabela}"
+        f"TOP 20 CONTRATOS MAIS CRITICOS (ORDENADOS POR SCORE DE RISCO E VALOR):\n{top_criticos}"
+        f"{bloco_citados}"
     )
 
 
@@ -206,7 +270,7 @@ def perguntar_vera(pergunta, df, api_key=None, df_hist=None):
             return "Chave GEMINI_API_KEY nao encontrada. Configure o arquivo .env (local) ou Secrets (na nuvem)."
 
         client = genai.Client(api_key=chave)
-        contexto = montar_contexto_ia(df, df_hist=df_hist)
+        contexto = montar_contexto_ia(df, df_hist=df_hist, pergunta=pergunta)
         prompt_usuario = (
             f"DADOS VALIDADOS PELO PYTHON:\n{contexto}\n\n"
             f"PERGUNTA DO ANALISTA:\n{pergunta}"

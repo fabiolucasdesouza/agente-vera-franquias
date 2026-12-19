@@ -81,11 +81,14 @@ def limpar_nome_servico(nome):
     """Transforma nomes tecnicos com underline em rotulos legiveis."""
     mapa = {
         "Aluguel_Condominio": "Aluguel e Condomínio",
-        "Manutencao_Cozinha_Frio": "Manutenção Cozinha/Frio",
+        "Limpeza_Higienizacao": "Limpeza e Higienização",
         "Limpeza_Dedetizacao": "Limpeza e Dedetização",
+        "Manutencao_Cozinha_Frio": "Manutenção Cozinha/Frio",
         "Seguranca_Patrimonial": "Segurança Patrimonial",
+        "Insumos_Loja": "Insumos e Embalagens",
         "Insumos_Embalagens": "Insumos e Embalagens",
         "Delivery_Ultima_Milha": "Delivery (Última Milha)",
+        "Energia_Gerador": "Energia e Gerador",
         "TI_PDV_Conectividade": "TI, PDV e Conectividade",
         "Reforma_Equipamento_CAPEX": "Reforma e Equipamentos (CAPEX)",
     }
@@ -107,9 +110,10 @@ qtd_ok = int((df["status"] == "OK").sum())
 kpis_macro = calcular_kpis_executivos(df)
 
 # Cabecalho
+qtd_total_fmt = f"{len(df):,}".replace(",", ".")
 st.title(":material/verified_user: VERA — Auditoria de Contratos")
 st.caption(
-    "Brasa & Bloco Franchising S.A. · 48 contratos ativos das lojas · Histórico 2022–2026 · "
+    f"Brasa & Bloco Franchising S.A. · {qtd_total_fmt} contratos ativos das lojas · Histórico 2022–2026 · "
     "Cálculos auditados em Python + Assistente IA"
 )
 
@@ -205,7 +209,7 @@ if visao == "1. Conversar com a VERA":
         st.session_state.messages.append({"role": "assistant", "content": resposta})
 
 elif visao == "2. Explorar contratos":
-    st.subheader("Explorar contratos das lojas (48 ativos)")
+    st.subheader(f"Explorar contratos das lojas ({qtd_total_fmt} ativos)")
     st.caption(
         "Use os filtros abaixo para ir do geral ao detalhe e isolar rapidamente os contratos que precisam de ação."
     )
