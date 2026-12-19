@@ -60,9 +60,24 @@ def resumo_anual_historico(df_hist):
 
 
 def calcular_saldo(df):
-    """Calcula o saldo restante (contratado - gasto) de cada contrato."""
+    """Calcula o saldo restante (contratado - gasto) e o burn rate (%) de cada contrato."""
     df["saldo_restante"] = df["valor_contratado"] - df["valor_gasto"]
+    df["burn_rate_pct"] = ((df["valor_gasto"] / df["valor_contratado"]) * 100).round(1)
     return df
+
+
+def calcular_kpis_executivos(df):
+    """Retorna indicadores macro de governanca contratual (sem alterar os CSVs)."""
+    total_contratado = float(df["valor_contratado"].sum())
+    total_gasto = float(df["valor_gasto"].sum())
+    burn_medio_pct = round((total_gasto / total_contratado) * 100, 1) if total_contratado else 0.0
+    validacao_fiscal_pct = round((df["validacao_fiscal"] == "Sim").mean() * 100, 1)
+    exposicao_critica_brl = float(df.loc[df["status"] == "CRITICO", "valor_contratado"].sum())
+    return {
+        "burn_medio_pct": burn_medio_pct,
+        "validacao_fiscal_pct": validacao_fiscal_pct,
+        "exposicao_critica_brl": exposicao_critica_brl,
+    }
 
 
 def classificar_curva_abc(df):
@@ -164,6 +179,7 @@ def montar_contexto_ia(df, df_hist=None):
             "valor_contratado",
             "valor_gasto",
             "saldo_restante",
+            "burn_rate_pct",
             "dias_para_vencer",
             "campos_faltantes",
             "validacao_fiscal",

@@ -12,6 +12,7 @@ import streamlit as st
 # Garante importacao dos modulos em src/ rodando localmente ou no Streamlit Community Cloud
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from vera import (
+    calcular_kpis_executivos,
     carregar_dados,
     carregar_historico,
     filtrar_contratos,
@@ -70,6 +71,8 @@ qtd_criticos = int((df["status"] == "CRITICO").sum())
 qtd_atencao = int((df["status"] == "ATENCAO").sum())
 qtd_ok = int((df["status"] == "OK").sum())
 
+kpis_macro = calcular_kpis_executivos(df)
+
 # Cabecalho
 st.title(":material/verified_user: VERA — Auditoria de contratos")
 st.caption(
@@ -80,10 +83,10 @@ st.caption(
 # Linha de KPIs principais
 with st.container(horizontal=True):
     st.metric("Total contratado", formatar_brl(total_contratado), border=True)
-    st.metric("Total gasto", formatar_brl(total_gasto), border=True)
-    st.metric("Saldo disponivel", formatar_brl(saldo_total), border=True)
-    st.metric("Contratos criticos", f"{qtd_criticos} de {len(df)}", border=True)
-    st.metric("Em atencao / OK", f"{qtd_atencao} / {qtd_ok}", border=True)
+    st.metric("Burn rate medio", f"{kpis_macro['burn_medio_pct']:.1f}%", border=True)
+    st.metric("Exposicao critica", formatar_brl(kpis_macro["exposicao_critica_brl"]), border=True)
+    st.metric("Validacao fiscal", f"{kpis_macro['validacao_fiscal_pct']:.1f}%", border=True)
+    st.metric("Criticos / Atencao / OK", f"{qtd_criticos} / {qtd_atencao} / {qtd_ok}", border=True)
 
 # Navegacao principal da pagina
 visao = st.segmented_control(
@@ -184,15 +187,25 @@ elif visao == "Painel de contratos":
             default="Todas",
         )
 
-    limiar_risco = st.slider(
-        "Limiar minimo de Score de Risco (0 = todos | mais baixo = maior Recall | mais alto = foco nos mais graves)",
-        min_value=0,
-        max_value=100,
-        value=0,
-        step=5,
-    )
+    col_s1, col_s2 = st.columns([3, 1], vertical_alignment="bottom")
+    with col_s1:
+        limiar_risco = st.slider(
+            "Limiar minimo de Score de Risco (0 = todos | mais baixo = maior Recall | mais alto = foco nos mais graves)",
+            min_value=0,
+            max_value=100,
+            value=0,
+            step=5,
+        )
+    with col_s2:
+        apenas_excecoes = st.toggle("Matriz de excecao (so desvios)", value=False)
 
     df_filtrado = df.copy()
+    if apenas_excecoes:
+        df_filtrado = df_filtrado[
+            (df_filtrado["status"] != "OK")
+            | (df_filtrado["validacao_fiscal"] == "Nao")
+            | (df_filtrado["campos_faltantes"] > 0)
+        ]
     if filtro_status and filtro_status != "Todos":
         df_filtrado = filtrar_contratos(df_filtrado, "status", filtro_status)
     if filtro_canal and filtro_canal != "Todos":
@@ -226,13 +239,15 @@ elif visao == "Painel de contratos":
                 [
                     "id_contrato",
                     "loja",
+                    "fornecedor",
                     "formato_loja",
                     "modalidade",
                     "servico",
                     "valor_contratado",
-                    "valor_gasto",
                     "saldo_restante",
+                    "burn_rate_pct",
                     "dias_para_vencer",
+                    "campos_faltantes",
                     "validacao_fiscal",
                     "classe_abc",
                     "score_risco",
