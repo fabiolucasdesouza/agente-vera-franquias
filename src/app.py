@@ -29,21 +29,26 @@ st.set_page_config(
 
 ROTULOS_STATUS = {
     "Todos": "Todos",
-    "CRITICO": "Crítico",
-    "ATENCAO": "Atenção",
-    "OK": "Em dia",
+    "CRITICO": "🔴 Crítico",
+    "ATENCAO": "🟡 Atenção",
+    "OK": "🟢 Em dia",
+}
+
+ROTULOS_MODALIDADE = {
+    "OPEX": "🔵 OPEX",
+    "CAPEX": "🟣 CAPEX",
 }
 
 ROTULOS_FORMATO = {
     "Todos": "Todos",
-    "Shopping": "Shopping",
-    "Posto_DriveThru": "Posto / Drive-Thru",
-    "Food_Truck": "Food Truck",
+    "Shopping": "🏬 Shopping",
+    "Posto_DriveThru": "⛽ Posto / Drive-Thru",
+    "Food_Truck": "🚚 Food Truck",
 }
 
 ROTULOS_ABC = {
     "Todas": "Todas",
-    "A": "Classe A (maior impacto)",
+    "A": "🔥 Classe A (maior impacto)",
     "B": "Classe B",
     "C": "Classe C",
 }
@@ -273,11 +278,12 @@ elif visao == "2. Explorar contratos":
     col_g1, col_g2 = st.columns(2)
     with col_g1:
         with st.container(border=True):
-            st.markdown("**Contratado x Gasto por modalidade (OPEX e CAPEX)**")
+            st.markdown("**Contratado x Gasto por modalidade (`OPEX` e `CAPEX`)**")
             st.bar_chart(
                 resumo_fin_filtrado,
                 stack=False,
-                alt="Gráfico de barras lado a lado comparando valor contratado e gasto por OPEX e CAPEX",
+                color=["#3B82F6", "#F97316"],
+                alt="Gráfico de barras lado a lado comparando valor contratado (azul) e gasto (laranja) por OPEX e CAPEX",
             )
     with col_g2:
         with st.container(border=True):
@@ -290,16 +296,20 @@ elif visao == "2. Explorar contratos":
             )
             st.bar_chart(
                 gasto_servico,
+                color="#8B5CF6",
                 alt="Gráfico de barras com o total gasto por tipo de serviço terceirizado",
             )
 
     df_tabela = df_filtrado[
         [
             "id_contrato",
+            "status",
+            "score_risco",
+            "modalidade",
+            "classe_abc",
             "loja",
             "fornecedor",
             "formato_loja",
-            "modalidade",
             "servico",
             "valor_contratado",
             "saldo_restante",
@@ -307,40 +317,57 @@ elif visao == "2. Explorar contratos":
             "dias_para_vencer",
             "campos_faltantes",
             "validacao_fiscal",
-            "classe_abc",
-            "score_risco",
-            "status",
         ]
     ].sort_values("score_risco", ascending=False).copy()
 
     df_tabela["formato_loja"] = df_tabela["formato_loja"].map(lambda x: ROTULOS_FORMATO.get(x, x))
+    df_tabela["modalidade"] = df_tabela["modalidade"].map(lambda x: ROTULOS_MODALIDADE.get(x, x))
     df_tabela["servico"] = df_tabela["servico"].map(limpar_nome_servico)
     df_tabela["status"] = df_tabela["status"].map(lambda x: ROTULOS_STATUS.get(x, x))
-    df_tabela["validacao_fiscal"] = df_tabela["validacao_fiscal"].replace({"Nao": "Não"})
+    df_tabela["validacao_fiscal"] = df_tabela["validacao_fiscal"].replace({"Sim": "✅ Sim", "Nao": "❌ Não"})
+
+    f_crit = int((df_filtrado["status"] == "CRITICO").sum())
+    f_aten = int((df_filtrado["status"] == "ATENCAO").sum())
+    f_ok = int((df_filtrado["status"] == "OK").sum())
 
     with st.container(border=True):
-        st.markdown(f"**Contratos exibidos ({len(df_filtrado)} de {len(df)})**")
+        st.markdown(
+            f"**Contratos exibidos ({len(df_filtrado):,} de {len(df):,})** — "
+            f":red[🔴 Críticos: **{f_crit}**] · "
+            f":orange[🟡 Atenção: **{f_aten}**] · "
+            f":green[🟢 Em dia: **{f_ok}**]".replace(",", ".")
+        )
         st.dataframe(
             df_tabela,
             hide_index=True,
             column_config={
                 "id_contrato": st.column_config.TextColumn("Contrato"),
+                "status": st.column_config.TextColumn("Alarme"),
+                "score_risco": st.column_config.ProgressColumn(
+                    "Risco (0–100)",
+                    min_value=0,
+                    max_value=100,
+                    format="%d",
+                ),
+                "modalidade": st.column_config.TextColumn("Tipo"),
+                "classe_abc": st.column_config.TextColumn("Curva ABC"),
                 "loja": st.column_config.TextColumn("Unidade"),
                 "fornecedor": st.column_config.TextColumn("Fornecedor"),
                 "formato_loja": st.column_config.TextColumn("Formato"),
-                "modalidade": st.column_config.TextColumn("Modalidade"),
                 "servico": st.column_config.TextColumn("Serviço"),
                 "valor_contratado": st.column_config.NumberColumn("Contratado (R$)", format="localized"),
                 "saldo_restante": st.column_config.NumberColumn("Saldo (R$)", format="localized"),
-                "burn_rate_pct": st.column_config.NumberColumn("Consumo (%)", format="%.1f%%"),
+                "burn_rate_pct": st.column_config.ProgressColumn(
+                    "Consumo (%)",
+                    min_value=0,
+                    max_value=120,
+                    format="%.1f%%",
+                ),
                 "dias_para_vencer": st.column_config.NumberColumn("Dias p/ vencer", format="%d"),
                 "campos_faltantes": st.column_config.NumberColumn("Campos faltantes", format="%d"),
                 "validacao_fiscal": st.column_config.TextColumn("Fiscal OK?"),
-                "classe_abc": st.column_config.TextColumn("Curva ABC"),
-                "score_risco": st.column_config.NumberColumn("Risco (0–100)", format="%d"),
-                "status": st.column_config.TextColumn("Situação"),
             },
-            alt="Tabela de contratos terceirizados das lojas com saldo, consumo, risco e situação",
+            alt="Tabela de contratos terceirizados das lojas com alarmes coloridos, barra de risco, tipo e consumo",
         )
 
 else:
@@ -396,14 +423,16 @@ else:
             st.markdown("**Evolução Financeira: Orçado x Realizado (R$)**")
             st.line_chart(
                 serie[["Orçado", "Realizado"]],
-                alt="Gráfico de linha comparando valor orçado e realizado ao longo dos últimos 5 anos",
+                color=["#3B82F6", "#EF4444"],
+                alt="Gráfico de linha comparando valor orçado (azul) e realizado (vermelho) ao longo dos últimos 5 anos",
             )
     with col_e2:
         with st.container(border=True):
             st.markdown("**Evolução de Governança: Taxa de Conformidade (%)**")
             st.line_chart(
                 serie[["Conformidade"]],
-                alt="Gráfico de linha da taxa de conformidade contratual mostrando queda em 2024 e recuperação em 2025-2026",
+                color=["#10B981"],
+                alt="Gráfico de linha verde da taxa de conformidade contratual mostrando queda em 2024 e recuperação em 2025-2026",
             )
 
     with st.container(border=True):
