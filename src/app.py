@@ -141,6 +141,29 @@ with st.sidebar:
         st.session_state.messages = []
         st.rerun()
 
+    with st.expander(":material/menu_book: Guia rápido (Como usar)"):
+        st.markdown(
+            """
+**1. Olhe o topo (10s)**  
+Veja o **Valor em risco crítico** e quantos contratos estão `🔴 Crítico`.
+
+**2. Converse com a VERA**  
+Use os 4 chips em ordem ou cite um código (ex.: `CT-BB-0784`) para investigar.
+
+**3. Explore contratos (4 cliques)**  
+- Ligue **Mostrar apenas pendências**  
+- Filtre **🔥 Classe A** (80% do valor)  
+- Filtre **🔴 Crítico** ou risco **80+**  
+- Compare **Azul (Contratado)** × **Laranja (Gasto)**
+
+**4. Evolução 5 anos**  
+Veja a queda de 2024 e a recuperação em 2025–2026 para dar contexto ao seu relatório.
+
+**5. Conte a história (4 atos)**  
+*Conclusão primeiro → Evidências (Financeiro, Vigência, Governança) → Tendência 5 anos → Próximo passo.*
+"""
+        )
+
 # Navegacao principal em jornada gradual (1 -> 2 -> 3)
 visao = st.segmented_control(
     "Navegação",
