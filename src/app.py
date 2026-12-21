@@ -496,7 +496,7 @@ elif visao == "2. Explorar contratos":
         with st.expander(":material/mail: Gerar rascunho de e-mail de cobrança"):
             top_email = df_export.head(5)
             cabecalho_tab = (
-                "| Contrato | Unidade | Saldo (R$) | Score | Ação Sugerida | Responsável | Prazo |\n"
+                "| Contrato | Unidade | Saldo (BRL) | Score | Ação Sugerida | Responsável | Prazo |\n"
                 "| :--- | :--- | ---: | :---: | :--- | :--- | :---: |"
             )
             linhas_email = []
@@ -778,7 +778,7 @@ else:
     with col_ht2:
         with st.expander(":material/mail: Gerar rascunho de e-mail executivo (Visão Temporal)"):
             cab_t = (
-                "| Ano | Orçado (R$) | Realizado (R$) | Desvio (R$) | Desvio (%) | Críticos/Mês | Conformidade (%) |\n"
+                "| Ano | Orçado (BRL) | Realizado (BRL) | Desvio (BRL) | Desvio (%) | Críticos/Mês | Conformidade (%) |\n"
                 "| :---: | ---: | ---: | ---: | ---: | ---: | ---: |"
             )
             linhas_t = []
