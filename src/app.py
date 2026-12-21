@@ -46,11 +46,18 @@ ROTULOS_FORMATO = {
     "Food_Truck": "🚚 Food Truck",
 }
 
+ROTULOS_FORMATO_FILTRO = {
+    "Todos": "Todos",
+    "Shopping": "🏬 Shopping",
+    "Posto_DriveThru": "⛽ Drive-Thru",
+    "Food_Truck": "🚚 Truck",
+}
+
 ROTULOS_ABC = {
     "Todas": "Todas",
-    "A": "🔥 Classe A (maior impacto)",
-    "B": "Classe B",
-    "C": "Classe C",
+    "A": "🔥 A",
+    "B": "B",
+    "C": "C",
 }
 
 
@@ -242,7 +249,7 @@ elif visao == "2. Explorar contratos":
         "Use os filtros abaixo para ir do geral ao detalhe e isolar rapidamente os contratos que precisam de ação."
     )
 
-    col_f1, col_f2 = st.columns([1.2, 1.8])
+    col_f1, col_f2 = st.columns([1, 1])
     with col_f1:
         filtro_status = st.segmented_control(
             "Situação do contrato",
@@ -254,11 +261,11 @@ elif visao == "2. Explorar contratos":
         filtro_canal = st.segmented_control(
             "Formato de loja",
             options=["Todos", "Shopping", "Posto_DriveThru", "Food_Truck"],
-            format_func=lambda x: ROTULOS_FORMATO[x],
+            format_func=lambda x: ROTULOS_FORMATO_FILTRO[x],
             default="Todos",
         )
 
-    col_f3, col_f4 = st.columns([1.5, 1.5], vertical_alignment="bottom")
+    col_f3, col_f4 = st.columns([1, 1], vertical_alignment="bottom")
     with col_f3:
         filtro_abc = st.segmented_control(
             "Importância financeira (Curva ABC)",
@@ -267,7 +274,7 @@ elif visao == "2. Explorar contratos":
             default="Todas",
         )
     with col_f4:
-        apenas_excecoes = st.toggle("Mostrar apenas contratos com pendências", value=False)
+        apenas_excecoes = st.toggle("Somente pendências (desvios)", value=False)
 
     limiar_risco = st.slider(
         "Nível mínimo de risco para exibir (0 = todos · 40+ = críticos · 80+ = urgência máxima)",
