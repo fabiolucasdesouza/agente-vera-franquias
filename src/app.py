@@ -216,17 +216,13 @@ if visao == "1. Conversar com a VERA":
         submit_mode="disable",
     )
 
-    if not st.session_state.messages:
-        slot_sugestoes = st.empty()
-        selecionada = slot_sugestoes.pills(
-            "Por onde começar",
-            list(SUGESTOES.keys()),
-            label_visibility="collapsed",
-        )
-        if selecionada:
-            prompt = SUGESTOES[selecionada]
-        if prompt:
-            slot_sugestoes.empty()
+    selecionada = st.pills(
+        "Perguntas prontas",
+        list(SUGESTOES.keys()),
+        key=f"sugestoes_{len(st.session_state.messages)}",
+    )
+    if selecionada and not prompt:
+        prompt = SUGESTOES[selecionada]
 
     if prompt:
         st.session_state.messages.append({"role": "user", "content": prompt})
@@ -242,6 +238,7 @@ if visao == "1. Conversar com a VERA":
             st.markdown(resposta)
 
         st.session_state.messages.append({"role": "assistant", "content": resposta})
+        st.rerun()
 
 elif visao == "2. Explorar contratos":
     st.subheader(f"Explorar contratos das lojas ({qtd_total_fmt} ativos)")
@@ -456,11 +453,19 @@ elif visao == "2. Explorar contratos":
                 else "Nenhum contrato no filtro atual."
             )
             exposicao_recorte = formatar_brl(float(df_filtrado["valor_contratado"].sum()))
+            resumo_5a = resumo_anual_historico(df_hist)
+            conf_2024 = resumo_5a.loc[2024, "conformidade_media_pct"] if 2024 in resumo_5a.index else 0.0
+            conf_2026 = resumo_5a.loc[2026, "conformidade_media_pct"] if 2026 in resumo_5a.index else 0.0
+            desvio_2026 = resumo_5a.loc[2026, "desvio_pct"] if 2026 in resumo_5a.index else 0.0
+
             texto_email = (
                 "Assunto: Alinhamento de Contratos — Indícios nos Registros para Conferência\n\n"
                 "Olá, time!\n\n"
                 f"No acompanhamento semanal da VERA, isolamos {len(df_filtrado)} contratos neste recorte "
                 f"(exposição total de {exposicao_recorte}), com {f_crit} em nível crítico.\n\n"
+                f"Contexto histórico (5 anos): a conformidade da rede evoluiu de {conf_2024:.1f}% (2024) "
+                f"para {conf_2026:.1f}% (2026), com desvio orçamentário atual em {desvio_2026:+.2f}%. "
+                "Atuar nos casos prioritários abaixo garante a manutenção dessa melhoria.\n\n"
                 "Principais itens prioritários para conferência antes da próxima medição:\n\n"
                 f"{tabela_txt}\n\n"
                 "Reforçamos que os pontos acima representam indícios nos registros para conferência "
@@ -479,7 +484,7 @@ else:
         "para acompanhar a queda de controle em 2024 e a recuperação em 2025–2026."
     )
 
-    col_t1, col_t2 = st.columns(2)
+    col_t1, col_t2, col_t3 = st.columns([1.2, 1.0, 1.3])
     with col_t1:
         granularidade = st.segmented_control(
             "Visão do período",
@@ -492,8 +497,15 @@ else:
             options=["Todas", "OPEX", "CAPEX"],
             default="Todas",
         )
+    with col_t3:
+        anos_disp = sorted(df_hist["ano"].unique().tolist())
+        ano_ini, ano_fim = st.select_slider(
+            "Filtrar intervalo de anos",
+            options=anos_disp,
+            value=(anos_disp[0], anos_disp[-1]),
+        )
 
-    df_h = df_hist.copy()
+    df_h = df_hist[(df_hist["ano"] >= ano_ini) & (df_hist["ano"] <= ano_fim)].copy()
     if filtro_mod and filtro_mod != "Todas":
         df_h = df_h[df_h["modalidade"] == filtro_mod]
 
@@ -537,10 +549,11 @@ else:
                 alt="Gráfico de linha verde da taxa de conformidade contratual mostrando queda em 2024 e recuperação em 2025-2026",
             )
 
+    resumo_anual_filtrado = resumo_anual_historico(df_h).reset_index()
     with st.container(border=True):
-        st.markdown("**Consolidado Anual (2022–2026)**")
+        st.markdown(f"**Consolidado Anual ({ano_ini}–{ano_fim})**")
         st.dataframe(
-            resumo_anual_historico(df_h).reset_index(),
+            resumo_anual_filtrado,
             hide_index=True,
             column_config={
                 "ano": st.column_config.NumberColumn("Ano", format="%d"),
@@ -551,5 +564,45 @@ else:
                 "conformidade_media_pct": st.column_config.NumberColumn("Conformidade (%)", format="%.2f%%"),
                 "desvio_pct": st.column_config.NumberColumn("Desvio (%)", format="%.2f%%"),
             },
-            alt="Tabela consolidada anual de orçamento, realizado, desvio e conformidade de 2022 a 2026",
+            alt="Tabela consolidada anual de orçamento, realizado, desvio e conformidade no período filtrado",
         )
+
+    csv_hist = df_h.to_csv(sep=";", index=False).encode("utf-8-sig")
+    col_ht1, col_ht2 = st.columns([1, 2])
+    with col_ht1:
+        st.download_button(
+            label=":material/download: Baixar Histórico Filtrado (CSV p/ Excel)",
+            data=csv_hist,
+            file_name=f"historico_vera_{ano_ini}_{ano_fim}.csv",
+            mime="text/csv",
+            width="stretch",
+        )
+    with col_ht2:
+        with st.expander(":material/mail: Gerar rascunho de e-mail (Visão Temporal)"):
+            cab_t = (
+                "| Ano | Orçado (R$) | Realizado (R$) | Desvio (%) | Conformidade (%) |\n"
+                "| :---: | ---: | ---: | ---: | ---: |"
+            )
+            linhas_t = []
+            for _, row in resumo_anual_filtrado.iterrows():
+                orc_f = f"{row['valor_orcado']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+                real_f = f"{row['valor_realizado']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+                linhas_t.append(
+                    f"| {int(row['ano'])} | {orc_f} | {real_f} | {row['desvio_pct']:+.2f}% | {row['conformidade_media_pct']:.2f}% |"
+                )
+            tab_temporal = cab_t + "\n" + "\n".join(linhas_t)
+            mod_label = filtro_mod if filtro_mod else "Todas"
+            email_temporal = (
+                f"Assunto: Evolução Contratual ({ano_ini}–{ano_fim}) — Modalidade: {mod_label}\n\n"
+                "Olá, time!\n\n"
+                f"Segue o resumo histórico dos contratos terceirizados ({ano_ini} a {ano_fim}, modalidade {mod_label}) "
+                "para apoio à nossa reunião de acompanhamento:\n\n"
+                f"{tab_temporal}\n\n"
+                "Em anexo seguem os dados filtrados ('historico_vera.csv') e os gráficos de evolução "
+                "orçamentária e de conformidade.\n\n"
+                "Obrigado!"
+            )
+            st.markdown("**Prévia da tabela temporal para o e-mail:**")
+            st.markdown(tab_temporal)
+            st.markdown("**Texto completo pronto para copiar:**")
+            st.code(email_temporal, language="markdown")
