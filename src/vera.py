@@ -152,38 +152,38 @@ def classificar_contrato(linha):
 
 
 def definir_acao(linha):
-    """Define a proxima verificacao pratica com if/elif/else deterministico."""
+    """Define a próxima verificação prática com if/elif/else determinístico."""
     if linha["saldo_restante"] < 0:
         return "Conferir aditivo formal"
     elif linha["dias_para_vencer"] < 0:
-        return "Renovar ou encerrar vigencia"
+        return "Renovar ou encerrar vigência"
     elif linha["validacao_fiscal"] == "Nao":
-        return "Regularizar fiscal (indicio p/ conferencia)"
+        return "Regularizar fiscal (indício p/ conferência)"
     elif tem_termo_generico(linha["descricao"]) or linha["campos_faltantes"] > 0:
         return "Detalhar escopo e completar cadastro"
     elif linha["status"] == "ATENCAO":
         return "Monitorar prazo ou saldo"
-    return "Sem acao imediata"
+    return "Sem ação imediata"
 
 
 def definir_responsavel(linha):
     """Indica quem acionar primeiro conforme o tipo de desvio."""
     if linha["dias_para_vencer"] < 0:
-        return "Juridico + Gestor"
+        return "Jurídico + Gestor"
     elif linha["validacao_fiscal"] == "Nao" or linha["campos_faltantes"] > 0:
         return "Fiscal da Unidade"
     elif linha["status"] in ("CRITICO", "ATENCAO"):
         return "Gestor de Contratos"
-    return "-"
+    return "—"
 
 
 def definir_prazo(linha):
     """Define o prazo sugerido de retorno conforme a severidade."""
     if linha["status"] == "CRITICO":
-        return "48h uteis"
+        return "48h úteis"
     elif linha["status"] == "ATENCAO":
         return "7 dias"
-    return "-"
+    return "—"
 
 
 def resumo_opex_capex(df):
@@ -312,7 +312,7 @@ def perguntar_vera(pergunta, df, api_key=None, df_hist=None):
     """Envia a pergunta e os dados validados para o Gemini com retry e fallback."""
     chave = api_key or os.getenv("GEMINI_API_KEY")
     if not chave:
-        return "Chave GEMINI_API_KEY nao encontrada. Configure o arquivo .env (local) ou Secrets (na nuvem)."
+        return "Chave GEMINI_API_KEY não encontrada. Configure o arquivo .env (local) ou Secrets (na nuvem)."
 
     client = genai.Client(api_key=chave)
     contexto = montar_contexto_ia(df, df_hist=df_hist, pergunta=pergunta)
@@ -347,7 +347,7 @@ def perguntar_vera(pergunta, df, api_key=None, df_hist=None):
                 return f"Erro ao consultar a IA (confira a chave ou sua internet): {erro}"
 
     return (
-        "Os servidores gratuitos da API do Google Gemini estao com pico temporario de demanda (503). "
+        "Os servidores gratuitos da API do Google Gemini estão com pico temporário de demanda (503). "
         "Aguarde alguns segundos e envie sua pergunta novamente."
     )
 
