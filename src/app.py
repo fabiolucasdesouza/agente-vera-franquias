@@ -63,7 +63,7 @@ ROTULOS_ABC = {
 
 @st.cache_data(ttl="10m")
 def obter_base_auditada():
-    """Carrega e audita a base atual de contratos (48 linhas) em cache."""
+    """Carrega e audita a base atual de contratos em cache."""
     return carregar_dados()
 
 
@@ -360,12 +360,13 @@ elif visao == "2. Explorar contratos":
     f_aten = int((df_filtrado["status"] == "ATENCAO").sum())
     f_ok = int((df_filtrado["status"] == "OK").sum())
 
+    qtd_exibidos_fmt = f"{len(df_filtrado):,}".replace(",", ".")
     with st.container(border=True):
         st.markdown(
-            f"**Contratos exibidos ({len(df_filtrado):,} de {len(df):,})** — "
+            f"**Contratos exibidos ({qtd_exibidos_fmt} de {qtd_total_fmt})** — "
             f":red[🔴 Críticos: **{f_crit}**] · "
             f":orange[🟡 Atenção: **{f_aten}**] · "
-            f":green[🟢 Em dia: **{f_ok}**]".replace(",", ".")
+            f":green[🟢 Em dia: **{f_ok}**]"
         )
         st.dataframe(
             df_tabela,
