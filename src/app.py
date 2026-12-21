@@ -394,7 +394,7 @@ elif visao == "2. Explorar contratos":
                 "burn_rate_pct": st.column_config.ProgressColumn(
                     "Consumo (%)",
                     min_value=0,
-                    max_value=120,
+                    max_value=165,
                     format="%.1f%%",
                 ),
                 "dias_para_vencer": st.column_config.NumberColumn("Dias p/ vencer", format="%d"),

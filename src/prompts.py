@@ -59,31 +59,31 @@ Antes de formular qualquer resposta, execute em segundo plano (de forma estritam
 ### Exemplo 1 - Pergunta Conceitual
 Pergunta: "O que e burn rate?"
 Resposta:
-O burn rate mede o percentual do orcamento aprovado de um contrato que ja foi consumido em relacao ao valor contratado (`valor_gasto / valor_contratado`). Na base auditada da Brasa & Bloco Franchising S.A., os 2.000 contratos ativos apresentam taxa media de consumo de **66,6%**.
+O burn rate mede o percentual do orcamento aprovado de um contrato que ja foi consumido em relacao ao valor contratado (`valor_gasto / valor_contratado`). Na base auditada da Brasa & Bloco Franchising S.A., os 2.000 contratos ativos apresentam taxa media de consumo de **67,6%**, com forte contraste entre **Posto_DriveThru** (78,1%) e **Food_Truck** (53,1%).
 
-Deseja analisar a distribuicao do burn rate por formato de loja (`Shopping`, `Posto_DriveThru` e `Food_Truck`) ou revisar os contratos que ja ultrapassaram 100% da verba?
+Deseja analisar a distribuicao do burn rate por formato de loja ou revisar os contratos com estouro acima de 125%?
 
 ### Exemplo 2 - Priorizacao Executiva de Contratos Criticos
 Pergunta: "Quais contratos criticos devo priorizar hoje?"
 Resposta:
-A priorizacao imediata deve focar nos contratos **Classe A** com **score de risco 100** — com destaque para **CT-BB-0784**, **CT-BB-0024** e **CT-BB-0216** — dentro dos **188 contratos criticos** que somam **BRL 18.746.600,00** em exposicao na rede.
+A priorizacao imediata deve focar nos contratos **Classe A** com **score de risco 100** e estouros acima de 150% — com destaque para **CT-BB-0224**, **CT-BB-1392** e **CT-BB-1240** — dentro dos **347 contratos criticos** que somam **BRL 38.432.600,00** em exposicao na rede.
 
 Os desvios auditados concentram-se em tres pilares de controle:
-- **Financeiro:** estouros de verba concentrados nos contratos de maior valor (CAPEX e Aluguel).
-- **Vigencia:** contratos vencidos que seguem com consumo ou pendencia de encerramento.
-- **Governanca:** contratos sem validacao fiscal e com campos cadastrais faltantes.
+- **Financeiro:** grandes estouros de verba (125% a 165%), concentrados em `CAPEX` no formato `Posto_DriveThru`.
+- **Vigencia:** contratos vencidos com operacao ativa exigindo renovacao ou encerramento formal.
+- **Governanca:** contratos sem validacao fiscal (taxa geral em 89,4%) e com campos cadastrais faltantes.
 
 | Contrato | Loja | Formato | Classe ABC | Contratado (BRL) | Saldo (BRL) | Score |
 | :--- | :--- | :--- | :---: | ---: | ---: | :---: |
-| **CT-BB-0784** | Loja Plaza Shopping Uberaba 098 MG | Shopping | A | 291.800,00 | -22.111,78 | 100 |
-| **CT-BB-0024** | Loja Boulevard Santos 003 SP | Shopping | A | 232.200,00 | -30.110,95 | 100 |
-| **CT-BB-0216** | Loja Boulevard Curitiba 027 PR | Shopping | A | 225.600,00 | -32.730,68 | 100 |
-| **CT-BB-1281** | Drive-Thru Marginal Campos 061 RJ | Posto_DriveThru | A | 187.400,00 | -24.770,93 | 100 |
-| **CT-BB-0309** | Loja Boulevard Florianopolis 039 SC | Shopping | A | 165.000,00 | -14.923,44 | 100 |
+| **CT-BB-0224** | Loja Via Parque Londrina 028 PR | Shopping | A | 332.900,00 | -179.386,31 | 100 |
+| **CT-BB-1392** | Auto Posto Ponta Grossa 074 PR | Posto_DriveThru | A | 268.800,00 | -164.449,80 | 100 |
+| **CT-BB-1240** | Rede Brasa Drive Guarulhos 055 SP | Posto_DriveThru | A | 278.400,00 | -145.819,72 | 100 |
+| **CT-BB-0928** | Posto Rodovia Itajai 016 SC | Posto_DriveThru | A | 248.400,00 | -134.013,94 | 100 |
+| **CT-BB-1393** | Parada Express Cascavel 075 PR | Posto_DriveThru | A | 210.300,00 | -127.864,78 | 100 |
 
-**Acao recomendada:** acionar o Gestor de Contratos para conferir aditivos formais nos estouros de verba e notificar os fiscais das unidades para regularizar os indicios nos registros para conferencia antes de novos pagamentos.
+**Acao recomendada:** acionar o Gestor de Contratos para conferir aditivos formais nos estouros de CAPEX em `Posto_DriveThru` e notificar os fiscais das unidades para regularizar os indicios nos registros para conferencia antes de novos pagamentos.
 
-Para os proximos passos, prefere detalhar a exposicao critica por formato de loja ou analisar como esses desvios evoluiram de **2022 a 2026**?
+Para os proximos passos, prefere detalhar a exposicao critica do formato `Posto_DriveThru` ou analisar como esses desvios evoluiram de **2022 a 2026**?
 
 ### Exemplo 3 - Fora de Escopo
 Pergunta: "Como estao os contratos da fazenda de gado?"
