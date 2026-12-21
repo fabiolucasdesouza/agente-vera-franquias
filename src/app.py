@@ -216,12 +216,38 @@ if visao == "1. Conversar com a VERA":
         submit_mode="disable",
     )
 
+    # Filtro rapido para focar a conversa em 1 contrato especifico (opcional)
+    col_c1, col_c2 = st.columns([3, 1], vertical_alignment="bottom")
+    with col_c1:
+        lista_contratos = ["Todos os contratos (visão geral)"] + (
+            df.sort_values("score_risco", ascending=False)["id_contrato"]
+            + " — "
+            + df.sort_values("score_risco", ascending=False)["loja"]
+        ).tolist()
+        contrato_escolhido = st.selectbox(
+            "Investigar 1 contrato específico (digite código ou loja)",
+            options=lista_contratos,
+            index=0,
+        )
+    with col_c2:
+        analisar_unico = st.button(
+            ":material/search: Analisar contrato",
+            disabled=(contrato_escolhido == "Todos os contratos (visão geral)"),
+            width="stretch",
+        )
+
     selecionada = st.pills(
         "Perguntas prontas",
         list(SUGESTOES.keys()),
         key=f"sugestoes_{len(st.session_state.messages)}",
     )
-    if selecionada and not prompt:
+    if analisar_unico and contrato_escolhido != "Todos os contratos (visão geral)":
+        id_unico = contrato_escolhido.split(" — ")[0]
+        prompt = (
+            f"Me dê o diagnóstico completo do contrato {id_unico}: "
+            "valores, consumo (burn rate), prazo, validação fiscal, riscos e ação recomendada."
+        )
+    elif selecionada and not prompt:
         prompt = SUGESTOES[selecionada]
 
     if prompt:
@@ -245,6 +271,12 @@ elif visao == "2. Explorar contratos":
     st.caption(
         "Use os filtros abaixo para ir do geral ao detalhe e isolar rapidamente os contratos que precisam de ação."
     )
+
+    busca_contrato = st.text_input(
+        "Filtrar 1 contrato específico (digite código como CT-BB-0224 ou nome da loja)",
+        value="",
+        placeholder="Ex.: CT-BB-0224 ou Londrina...",
+    ).strip()
 
     col_f1, col_f2 = st.columns([1, 1])
     with col_f1:
@@ -282,6 +314,12 @@ elif visao == "2. Explorar contratos":
     )
 
     df_filtrado = df.copy()
+    if busca_contrato:
+        termo = busca_contrato.lower()
+        df_filtrado = df_filtrado[
+            df_filtrado["id_contrato"].str.lower().str.contains(termo, na=False)
+            | df_filtrado["loja"].str.lower().str.contains(termo, na=False)
+        ]
     if apenas_excecoes:
         df_filtrado = df_filtrado[
             (df_filtrado["status"] != "OK")
@@ -509,6 +547,46 @@ else:
     if filtro_mod and filtro_mod != "Todas":
         df_h = df_h[df_h["modalidade"] == filtro_mod]
 
+    resumo_anual_filtrado = resumo_anual_historico(df_h).reset_index()
+
+    # Alertas e KPIs do periodo filtrado (mesma logica visual da Tela 2)
+    orcado_per = float(df_h["valor_orcado"].sum())
+    realizado_per = float(df_h["valor_realizado"].sum())
+    desvio_per_brl = realizado_per - orcado_per
+    desvio_per_pct = ((desvio_per_brl / orcado_per) * 100) if orcado_per else 0.0
+    pior_linha = resumo_anual_filtrado.loc[resumo_anual_filtrado["conformidade_media_pct"].idxmin()]
+    melhor_linha = resumo_anual_filtrado.loc[resumo_anual_filtrado["conformidade_media_pct"].idxmax()]
+
+    with st.container(horizontal=True):
+        st.metric("Orçado no período", formatar_brl(orcado_per), border=True)
+        st.metric("Realizado no período", formatar_brl(realizado_per), border=True)
+        st.metric("Desvio acumulado", f"{desvio_per_pct:+.2f}%", border=True)
+        st.metric(
+            "Pior conformidade",
+            f"{pior_linha['conformidade_media_pct']:.1f}% ({int(pior_linha['ano'])})",
+            border=True,
+        )
+        st.metric(
+            "Melhor conformidade",
+            f"{melhor_linha['conformidade_media_pct']:.1f}% ({int(melhor_linha['ano'])})",
+            border=True,
+        )
+
+    if desvio_per_brl > 0:
+        st.warning(
+            f"🔴 **Alerta no recorte ({ano_ini}–{ano_fim} · {filtro_mod}):** "
+            f"estouro acumulado de **{formatar_brl(desvio_per_brl)} ({desvio_per_pct:+.2f}%)**, "
+            f"com ponto crítico de governança em **{int(pior_linha['ano'])}** "
+            f"({pior_linha['conformidade_media_pct']:.1f}% de conformidade)."
+        )
+    else:
+        st.success(
+            f"🟢 **Período sob controle ({ano_ini}–{ano_fim} · {filtro_mod}):** "
+            f"economia acumulada de **{formatar_brl(abs(desvio_per_brl))} ({desvio_per_pct:+.2f}%)** "
+            f"e pico de conformidade em **{int(melhor_linha['ano'])}** "
+            f"({melhor_linha['conformidade_media_pct']:.1f}%)."
+        )
+
     if granularidade == "Anual (5 anos)":
         serie = (
             df_h.groupby("ano")
@@ -549,7 +627,6 @@ else:
                 alt="Gráfico de linha verde da taxa de conformidade contratual mostrando queda em 2024 e recuperação em 2025-2026",
             )
 
-    resumo_anual_filtrado = resumo_anual_historico(df_h).reset_index()
     with st.container(border=True):
         st.markdown(f"**Consolidado Anual ({ano_ini}–{ano_fim})**")
         st.dataframe(
@@ -578,28 +655,41 @@ else:
             width="stretch",
         )
     with col_ht2:
-        with st.expander(":material/mail: Gerar rascunho de e-mail (Visão Temporal)"):
+        with st.expander(":material/mail: Gerar rascunho de e-mail executivo (Visão Temporal)"):
             cab_t = (
-                "| Ano | Orçado (R$) | Realizado (R$) | Desvio (%) | Conformidade (%) |\n"
-                "| :---: | ---: | ---: | ---: | ---: |"
+                "| Ano | Orçado (R$) | Realizado (R$) | Desvio (R$) | Desvio (%) | Críticos/Mês | Conformidade (%) |\n"
+                "| :---: | ---: | ---: | ---: | ---: | ---: | ---: |"
             )
             linhas_t = []
             for _, row in resumo_anual_filtrado.iterrows():
                 orc_f = f"{row['valor_orcado']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
                 real_f = f"{row['valor_realizado']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+                desv_f = f"{row['desvio_brl']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
                 linhas_t.append(
-                    f"| {int(row['ano'])} | {orc_f} | {real_f} | {row['desvio_pct']:+.2f}% | {row['conformidade_media_pct']:.2f}% |"
+                    f"| {int(row['ano'])} | {orc_f} | {real_f} | {desv_f} | "
+                    f"{row['desvio_pct']:+.2f}% | {row['media_criticos_mes']:.1f} | {row['conformidade_media_pct']:.2f}% |"
                 )
             tab_temporal = cab_t + "\n" + "\n".join(linhas_t)
             mod_label = filtro_mod if filtro_mod else "Todas"
+            df_atual_mod = df if mod_label == "Todas" else df[df["modalidade"] == mod_label]
+            crit_hoje_mod = int((df_atual_mod["status"] == "CRITICO").sum())
+            exp_hoje_mod = formatar_brl(
+                float(df_atual_mod.loc[df_atual_mod["status"] == "CRITICO", "valor_contratado"].sum())
+            )
             email_temporal = (
-                f"Assunto: Evolução Contratual ({ano_ini}–{ano_fim}) — Modalidade: {mod_label}\n\n"
+                f"Assunto: Panorama Histórico de Contratos ({ano_ini}–{ano_fim}) — Modalidade: {mod_label}\n\n"
                 "Olá, time!\n\n"
-                f"Segue o resumo histórico dos contratos terceirizados ({ano_ini} a {ano_fim}, modalidade {mod_label}) "
-                "para apoio à nossa reunião de acompanhamento:\n\n"
+                f"No recorte de {ano_ini} a {ano_fim} ({mod_label}), o desvio acumulado foi de "
+                f"{formatar_brl(desvio_per_brl)} ({desvio_per_pct:+.2f}%). O pior nível de governança ocorreu em "
+                f"{int(pior_linha['ano'])} ({pior_linha['conformidade_media_pct']:.1f}% de conformidade) e o melhor em "
+                f"{int(melhor_linha['ano'])} ({melhor_linha['conformidade_media_pct']:.1f}%).\n\n"
+                "Resumo consolidado por ano:\n\n"
                 f"{tab_temporal}\n\n"
-                "Em anexo seguem os dados filtrados ('historico_vera.csv') e os gráficos de evolução "
-                "orçamentária e de conformidade.\n\n"
+                f"Conexão com a fila atual ({mod_label}): hoje temos {crit_hoje_mod} contratos em nível crítico "
+                f"({exp_hoje_mod} em exposição) sinalizados como indício nos registros para conferência.\n\n"
+                "Próximo passo recomendado: revisar os contratos críticos da Classe A na Tela 'Explorar contratos' "
+                "para sustentar o patamar de conformidade atual e evitar regressão aos desvios de 2024.\n\n"
+                f"Em anexo: 'historico_vera_{ano_ini}_{ano_fim}.csv' e os gráficos de evolução.\n\n"
                 "Obrigado!"
             )
             st.markdown("**Prévia da tabela temporal para o e-mail:**")
