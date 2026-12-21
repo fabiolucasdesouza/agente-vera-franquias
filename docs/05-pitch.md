@@ -1,6 +1,9 @@
-# Roteiro de Pitch — VERA (até 3 minutos)
+# Roteiro de Pitch — VERA
 
-Roteiro prático para gravar o vídeo de apresentação da **VERA (Validação Executiva de Risco e Auditoria)** no ar em **`https://vera-brasa-bloco.streamlit.app`**.
+> **Vídeo Pitch oficial (YouTube):** https://www.youtube.com/watch?v=NeCwExLXS24  
+> **Demo ao vivo:** https://vera-brasa-bloco.streamlit.app
+
+Roteiro prático da apresentação da **VERA (Validação Executiva de Risco e Auditoria)**.
 
 - **Duração alvo:** 2min40s a 3min00s
 - **Formato:** Gravação de tela com o app aberto no navegador em tela cheia (100% de zoom, aba `1. Conversar com a VERA` limpa e com os 4 chips visíveis).
