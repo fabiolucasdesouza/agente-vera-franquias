@@ -813,8 +813,8 @@ else:
                     f"{tab_temporal}\n\n"
                     f"**Conexão com a fila atual do recorte:** hoje temos **{crit_hoje_mod} contratos** em nível crítico "
                     f"(**{exp_hoje_mod.replace('$', '&#36;')}** em exposição) sinalizados como *indício nos registros para conferência*.\n\n"
-                    "**Próximo passo recomendado:** revisar os contratos críticos da Classe A na Tela *Explorar contratos* "
-                    "para sustentar o patamar de conformidade atual e evitar regressão aos desvios de 2024.\n\n"
+                    "**Próximo passo recomendado:** priorizar a conferência dos contratos críticos de maior peso financeiro (Classe A) "
+                    "junto aos gestores e fiscais das unidades, sustentando o patamar de conformidade atual e evitando regressão aos desvios registrados em 2024.\n\n"
                     f"Em anexo: `historico_vera_{ano_ini}_{ano_fim}.csv` e os gráficos de evolução.\n\n"
                     "Obrigado!",
                     unsafe_allow_html=True,
