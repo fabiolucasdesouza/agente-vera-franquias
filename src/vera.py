@@ -33,6 +33,9 @@ def carregar_dados(caminho_arquivo=CAMINHO_BASE):
     df = classificar_curva_abc(df)
     df["status"] = df.apply(classificar_contrato, axis=1)
     df["score_risco"] = df.apply(calcular_score_risco, axis=1)
+    df["acao_sugerida"] = df.apply(definir_acao, axis=1)
+    df["responsavel"] = df.apply(definir_responsavel, axis=1)
+    df["prazo_sugerido"] = df.apply(definir_prazo, axis=1)
     return df
 
 
@@ -146,6 +149,41 @@ def classificar_contrato(linha):
         return "ATENCAO"
     else:
         return "OK"
+
+
+def definir_acao(linha):
+    """Define a proxima verificacao pratica com if/elif/else deterministico."""
+    if linha["saldo_restante"] < 0:
+        return "Conferir aditivo formal"
+    elif linha["dias_para_vencer"] < 0:
+        return "Renovar ou encerrar vigencia"
+    elif linha["validacao_fiscal"] == "Nao":
+        return "Regularizar fiscal (indicio p/ conferencia)"
+    elif tem_termo_generico(linha["descricao"]) or linha["campos_faltantes"] > 0:
+        return "Detalhar escopo e completar cadastro"
+    elif linha["status"] == "ATENCAO":
+        return "Monitorar prazo ou saldo"
+    return "Sem acao imediata"
+
+
+def definir_responsavel(linha):
+    """Indica quem acionar primeiro conforme o tipo de desvio."""
+    if linha["dias_para_vencer"] < 0:
+        return "Juridico + Gestor"
+    elif linha["validacao_fiscal"] == "Nao" or linha["campos_faltantes"] > 0:
+        return "Fiscal da Unidade"
+    elif linha["status"] in ("CRITICO", "ATENCAO"):
+        return "Gestor de Contratos"
+    return "-"
+
+
+def definir_prazo(linha):
+    """Define o prazo sugerido de retorno conforme a severidade."""
+    if linha["status"] == "CRITICO":
+        return "48h uteis"
+    elif linha["status"] == "ATENCAO":
+        return "7 dias"
+    return "-"
 
 
 def resumo_opex_capex(df):

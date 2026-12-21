@@ -335,6 +335,9 @@ elif visao == "2. Explorar contratos":
             "id_contrato",
             "status",
             "score_risco",
+            "acao_sugerida",
+            "responsavel",
+            "prazo_sugerido",
             "modalidade",
             "classe_abc",
             "loja",
@@ -380,6 +383,9 @@ elif visao == "2. Explorar contratos":
                     max_value=100,
                     format="%d",
                 ),
+                "acao_sugerida": st.column_config.TextColumn("Ação sugerida"),
+                "responsavel": st.column_config.TextColumn("Responsável"),
+                "prazo_sugerido": st.column_config.TextColumn("Prazo"),
                 "modalidade": st.column_config.TextColumn("Tipo"),
                 "classe_abc": st.column_config.TextColumn("Curva ABC"),
                 "loja": st.column_config.TextColumn("Unidade"),
@@ -400,6 +406,59 @@ elif visao == "2. Explorar contratos":
             },
             alt="Tabela de contratos terceirizados das lojas com alarmes coloridos, barra de risco, tipo e consumo",
         )
+
+    # Passo 5 dentro da VERA: exportar plano de acao (CSV) e gerar rascunho de cobranca
+    df_export = df_filtrado[
+        [
+            "id_contrato",
+            "loja",
+            "fornecedor",
+            "modalidade",
+            "classe_abc",
+            "valor_contratado",
+            "saldo_restante",
+            "score_risco",
+            "status",
+            "acao_sugerida",
+            "responsavel",
+            "prazo_sugerido",
+        ]
+    ].sort_values("score_risco", ascending=False).copy()
+    df_export["status_retorno"] = ""
+    csv_plano = df_export.to_csv(sep=";", index=False).encode("utf-8-sig")
+
+    col_p1, col_p2 = st.columns([1, 2])
+    with col_p1:
+        st.download_button(
+            label=":material/download: Baixar Plano de Ação (CSV p/ Excel)",
+            data=csv_plano,
+            file_name="plano_acao_vera.csv",
+            mime="text/csv",
+            width="stretch",
+        )
+    with col_p2:
+        with st.expander(":material/mail: Gerar rascunho de e-mail de cobrança"):
+            top_email = df_export.head(5)
+            linhas_email = []
+            for _, row in top_email.iterrows():
+                linhas_email.append(
+                    f"- {row['id_contrato']} ({row['loja']}) | Score {row['score_risco']} | "
+                    f"Ação: {row['acao_sugerida']} | Responsável: {row['responsavel']} ({row['prazo_sugerido']})"
+                )
+            lista_txt = "\n".join(linhas_email) if linhas_email else "- Nenhum contrato no filtro atual."
+            exposicao_recorte = formatar_brl(float(df_filtrado["valor_contratado"].sum()))
+            texto_email = (
+                "Assunto: Alinhamento de Contratos — Indícios nos Registros para Conferência\n\n"
+                "Olá, time!\n\n"
+                f"No acompanhamento semanal da VERA, isolamos {len(df_filtrado)} contratos neste recorte "
+                f"(exposição total de {exposicao_recorte}), com {f_crit} em nível crítico.\n\n"
+                "Principais itens prioritários para conferência antes da próxima medição:\n"
+                f"{lista_txt}\n\n"
+                "Reforçamos que os pontos acima representam indícios nos registros para conferência "
+                "documental/fiscal. Em anexo segue a planilha 'plano_acao_vera.csv' para registro do retorno.\n\n"
+                "Obrigado!"
+            )
+            st.code(texto_email, language="markdown")
 
 else:
     st.subheader("Evolução histórica dos contratos (2022 a 2026)")
