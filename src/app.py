@@ -405,7 +405,7 @@ elif visao == "2. Explorar contratos":
             "campos_faltantes",
             "validacao_fiscal",
         ]
-    ].sort_values("score_risco", ascending=False).copy()
+    ].sort_values(["score_risco", "saldo_restante"], ascending=[False, True]).copy()
 
     df_tabela["formato_loja"] = df_tabela["formato_loja"].map(lambda x: ROTULOS_FORMATO.get(x, x))
     df_tabela["modalidade"] = df_tabela["modalidade"].map(lambda x: ROTULOS_MODALIDADE.get(x, x))
@@ -479,7 +479,7 @@ elif visao == "2. Explorar contratos":
             "responsavel",
             "prazo_sugerido",
         ]
-    ].sort_values("score_risco", ascending=False).copy()
+    ].sort_values(["score_risco", "saldo_restante"], ascending=[False, True]).copy()
     df_export["status_retorno"] = ""
     csv_plano = df_export.to_csv(sep=";", index=False).encode("utf-8-sig")
 
@@ -517,12 +517,10 @@ elif visao == "2. Explorar contratos":
             conf_2026 = resumo_5a.loc[2026, "conformidade_media_pct"] if 2026 in resumo_5a.index else 0.0
             desvio_2026 = resumo_5a.loc[2026, "desvio_pct"] if 2026 in resumo_5a.index else 0.0
 
-            st.caption("Dica: selecione o conteúdo dentro da caixa abaixo (Ctrl+C) e cole no Gmail/Outlook — a tabela já vai formatada!")
-            st.text_input(
-                "Assunto (pronto para copiar)",
-                value="Alinhamento de Contratos — Indícios nos Registros para Conferência",
-                key="assunto_email_t2",
-            )
+            st.caption("Dica: copie o assunto no botão à direita e selecione o corpo abaixo (Ctrl+C) para colar no Gmail/Outlook com a tabela formatada!")
+            assunto_t2 = f"Alinhamento de Contratos ({len(df_filtrado)} itens · {f_crit} críticos) — Indícios para Conferência"
+            st.markdown("**Assunto:**")
+            st.code(assunto_t2, language=None)
             with st.container(border=True):
                 st.markdown(
                     "Olá, time!\n\n"
@@ -800,12 +798,10 @@ else:
                 float(df_recorte_t3.loc[df_recorte_t3["status"] == "CRITICO", "valor_contratado"].sum())
             )
             recorte_titulo = contrato_t3 if contrato_t3 != "Todos os contratos" else f"{len(df_recorte_t3)} contratos ({mod_label})"
-            st.caption("Dica: selecione o conteúdo dentro da caixa abaixo (Ctrl+C) e cole no Gmail/Outlook — a tabela já vai formatada!")
-            st.text_input(
-                "Assunto (pronto para copiar)",
-                value=f"Panorama Histórico ({ano_ini}–{ano_fim}) — {recorte_titulo}",
-                key="assunto_email_t3",
-            )
+            st.caption("Dica: copie o assunto no botão à direita e selecione o corpo abaixo (Ctrl+C) para colar no Gmail/Outlook com a tabela formatada!")
+            assunto_t3 = f"Panorama Histórico ({ano_ini}–{ano_fim}) — {recorte_titulo}"
+            st.markdown("**Assunto:**")
+            st.code(assunto_t3, language=None)
             with st.container(border=True):
                 st.markdown(
                     "Olá, time!\n\n"
