@@ -84,8 +84,8 @@ def obter_api_key():
 
 
 def formatar_brl(valor):
-    """Formata numero float no padrao monetario brasileiro."""
-    texto = f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    """Formata numero no padrao monetario brasileiro sem centavos para leitura executiva."""
+    texto = f"{round(valor):,}".replace(",", ".")
     return f"R$ {texto}"
 
 
@@ -141,33 +141,48 @@ with st.container(horizontal=True):
 with st.sidebar:
     st.header(":material/tune: Controles da sessão")
     st.markdown(
-        "**O que a VERA analisa:** contratos terceirizados das lojas (`OPEX` e `CAPEX`), "
-        "saldos, vencimentos, validação fiscal, qualidade de cadastro e evolução de 2022 a 2026."
+        "**Auditoria — Brasa & Bloco**  \n"
+        f"Monitora **{qtd_total_fmt} contratos** (`OPEX` e `CAPEX`) para detectar "
+        "estouros, vencimentos e falhas fiscais antes do pagamento."
     )
     if st.button(":material/delete_sweep: Limpar conversa", width="stretch"):
         st.session_state.messages = []
         st.rerun()
 
-    with st.expander(":material/menu_book: Guia rápido (Como usar)"):
+    with st.expander(":material/menu_book: Como investigar (3 passos)"):
         st.markdown(
             """
-**1. Olhe o topo (10s)**  
-Veja o **Valor em risco crítico** e quantos contratos estão `🔴 Crítico`.
+**1. Chat (`1. Conversar`)**  
+Use um chip pronto ou escolha **1 contrato** na lista (ex.: `CT-BB-0224`) para diagnóstico imediato.
 
-**2. Converse com a VERA**  
-Use os 4 chips em ordem ou cite um código (ex.: `CT-BB-0784`) para investigar.
+**2. Detalhe (`2. Explorar contratos`)**  
+Filtre **Pendências + 🔥 A + 🔴 Crítico**, baixe o CSV para o Excel e copie o e-mail pronto em tabela.
 
-**3. Explore contratos (4 cliques)**  
-- Ligue **Mostrar apenas pendências**  
-- Filtre **🔥 Classe A** (80% do valor)  
-- Filtre **🔴 Crítico** ou risco **80+**  
-- Compare **Azul (Contratado)** × **Laranja (Gasto)**
+**3. Tendência (`3. Evolução 5 anos`)**  
+Aplique os mesmos filtros para ver a evolução **2022–2026**, baixar o histórico e gerar o e-mail executivo.
+"""
+        )
 
-**4. Evolução 5 anos**  
-Veja a queda de 2024 e a recuperação em 2025–2026 para dar contexto ao seu relatório.
+    with st.expander(":material/rule: Critérios e regras de cálculo"):
+        st.markdown(
+            """
+**Alarmes de situação**
+- 🔴 **Crítico:** estouro de verba (`saldo < 0`), vencido (`< 0` dias), fiscal pendente (`❌ Não`) ou descrição genérica (*"diversos", "geral", "ajuste"*).
+- 🟡 **Atenção:** vence em `≤ 30 dias`, campos cadastrais faltantes ou saldo restante `< 10%`.
+- 🟢 **Em dia:** sem desvios financeiros, de prazo ou fiscais.
 
-**5. Conte a história (4 atos)**  
-*Conclusão primeiro → Evidências (Financeiro, Vigência, Governança) → Tendência 5 anos → Próximo passo.*
+**Curva ABC (Critério Financeiro)**  
+Classificação Pareto pelo **valor contratado (R$)**:
+- 🔥 **Classe A:** contratos que somam **80%** do orçamento total.
+- **Classe B:** faixa de **80% a 95%**.
+- **Classe C:** últimos **5%**.
+
+**Score de Risco (0–100)**  
+`+40` estouro · `+35` vencido · `+25` sem fiscal · `+20` descrição genérica · `+15` vence ≤30d · `+10` cadastro incompleto · `+10` saldo <10%.
+
+**Conformidade (%) e Prazos**  
+- **Conformidade:** % de contratos com validação fiscal e cadastro regulares no mês.
+- **Prazos de ação:** `48h úteis` (Crítico) · `7 dias` (Atenção).
 """
         )
 
@@ -272,11 +287,17 @@ elif visao == "2. Explorar contratos":
         "Use os filtros abaixo para ir do geral ao detalhe e isolar rapidamente os contratos que precisam de ação."
     )
 
-    busca_contrato = st.text_input(
-        "Filtrar 1 contrato específico (digite código como CT-BB-0224 ou nome da loja)",
-        value="",
-        placeholder="Ex.: CT-BB-0224 ou Londrina...",
-    ).strip()
+    lista_contratos_t2 = ["Todos os contratos"] + (
+        df.sort_values("score_risco", ascending=False)["id_contrato"]
+        + " — "
+        + df.sort_values("score_risco", ascending=False)["loja"]
+    ).tolist()
+    contrato_t2 = st.selectbox(
+        "Filtrar 1 contrato específico (escolha na lista ou digite código/loja)",
+        options=lista_contratos_t2,
+        index=0,
+        key="filtro_contrato_t2",
+    )
 
     col_f1, col_f2 = st.columns([1, 1])
     with col_f1:
@@ -297,10 +318,11 @@ elif visao == "2. Explorar contratos":
     col_f3, col_f4 = st.columns([1, 1], vertical_alignment="bottom")
     with col_f3:
         filtro_abc = st.segmented_control(
-            "Importância financeira (Curva ABC)",
+            "Peso financeiro (Curva ABC · % do valor em R$)",
             options=["Todas", "A", "B", "C"],
             format_func=lambda x: ROTULOS_ABC[x],
             default="Todas",
+            help="Critério financeiro (Pareto): Classe A = top 80% do valor contratado | B = 80% a 95% | C = últimos 5%.",
         )
     with col_f4:
         apenas_excecoes = st.toggle("Somente pendências (desvios)", value=False)
@@ -314,12 +336,9 @@ elif visao == "2. Explorar contratos":
     )
 
     df_filtrado = df.copy()
-    if busca_contrato:
-        termo = busca_contrato.lower()
-        df_filtrado = df_filtrado[
-            df_filtrado["id_contrato"].str.lower().str.contains(termo, na=False)
-            | df_filtrado["loja"].str.lower().str.contains(termo, na=False)
-        ]
+    if contrato_t2 != "Todos os contratos":
+        id_t2 = contrato_t2.split(" — ")[0]
+        df_filtrado = df_filtrado[df_filtrado["id_contrato"] == id_t2]
     if apenas_excecoes:
         df_filtrado = df_filtrado[
             (df_filtrado["status"] != "OK")
@@ -393,6 +412,8 @@ elif visao == "2. Explorar contratos":
     df_tabela["servico"] = df_tabela["servico"].map(limpar_nome_servico)
     df_tabela["status"] = df_tabela["status"].map(lambda x: ROTULOS_STATUS.get(x, x))
     df_tabela["validacao_fiscal"] = df_tabela["validacao_fiscal"].replace({"Sim": "✅ Sim", "Nao": "❌ Não"})
+    df_tabela["valor_contratado"] = df_tabela["valor_contratado"].round(0).astype(int)
+    df_tabela["saldo_restante"] = df_tabela["saldo_restante"].round(0).astype(int)
 
     f_crit = int((df_filtrado["status"] == "CRITICO").sum())
     f_aten = int((df_filtrado["status"] == "ATENCAO").sum())
@@ -410,8 +431,8 @@ elif visao == "2. Explorar contratos":
             df_tabela,
             hide_index=True,
             column_config={
-                "id_contrato": st.column_config.TextColumn("Contrato"),
-                "status": st.column_config.TextColumn("Alarme"),
+                "id_contrato": st.column_config.TextColumn("Contrato", pinned=True),
+                "status": st.column_config.TextColumn("Alarme", pinned=True),
                 "score_risco": st.column_config.ProgressColumn(
                     "Risco (0–100)",
                     min_value=0,
@@ -480,7 +501,7 @@ elif visao == "2. Explorar contratos":
             )
             linhas_email = []
             for _, row in top_email.iterrows():
-                saldo_fmt = f"{row['saldo_restante']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+                saldo_fmt = f"{round(row['saldo_restante']):,}".replace(",", ".")
                 linhas_email.append(
                     f"| {row['id_contrato']} | {row['loja']} | {saldo_fmt} | {row['score_risco']} "
                     f"| {row['acao_sugerida']} | {row['responsavel']} | {row['prazo_sugerido']} |"
@@ -522,6 +543,53 @@ else:
         "para acompanhar a queda de controle em 2024 e a recuperação em 2025–2026."
     )
 
+    lista_contratos_t3 = ["Todos os contratos"] + (
+        df.sort_values("score_risco", ascending=False)["id_contrato"]
+        + " — "
+        + df.sort_values("score_risco", ascending=False)["loja"]
+    ).tolist()
+    contrato_t3 = st.selectbox(
+        "Filtrar 1 contrato específico (escolha na lista ou digite código/loja)",
+        options=lista_contratos_t3,
+        index=0,
+        key="filtro_contrato_t3",
+    )
+
+    col_t3_f1, col_t3_f2 = st.columns([1, 1])
+    with col_t3_f1:
+        filtro_status_t3 = st.segmented_control(
+            "Situação do contrato",
+            options=["Todos", "CRITICO", "ATENCAO", "OK"],
+            format_func=lambda x: ROTULOS_STATUS[x],
+            default="Todos",
+            key="status_t3",
+        )
+    with col_t3_f2:
+        filtro_canal_t3 = st.segmented_control(
+            "Formato de loja",
+            options=["Todos", "Shopping", "Posto_DriveThru", "Food_Truck"],
+            format_func=lambda x: ROTULOS_FORMATO_FILTRO[x],
+            default="Todos",
+            key="canal_t3",
+        )
+
+    col_t3_f3, col_t3_f4 = st.columns([1, 1], vertical_alignment="bottom")
+    with col_t3_f3:
+        filtro_abc_t3 = st.segmented_control(
+            "Peso financeiro (Curva ABC · % do valor em R$)",
+            options=["Todas", "A", "B", "C"],
+            format_func=lambda x: ROTULOS_ABC[x],
+            default="Todas",
+            key="abc_t3",
+            help="Critério financeiro (Pareto): Classe A = top 80% do valor contratado | B = 80% a 95% | C = últimos 5%.",
+        )
+    with col_t3_f4:
+        apenas_excecoes_t3 = st.toggle(
+            "Somente pendências (desvios)",
+            value=False,
+            key="excecoes_t3",
+        )
+
     col_t1, col_t2, col_t3 = st.columns([1.2, 1.0, 1.3])
     with col_t1:
         granularidade = st.segmented_control(
@@ -543,9 +611,58 @@ else:
             value=(anos_disp[0], anos_disp[-1]),
         )
 
+    # Aplica os mesmos filtros da Tela 2 sobre os contratos para estimar a curva do recorte
+    df_recorte_t3 = df.copy()
+    if contrato_t3 != "Todos os contratos":
+        id_t3 = contrato_t3.split(" — ")[0]
+        df_recorte_t3 = df_recorte_t3[df_recorte_t3["id_contrato"] == id_t3]
+    if apenas_excecoes_t3:
+        df_recorte_t3 = df_recorte_t3[
+            (df_recorte_t3["status"] != "OK")
+            | (df_recorte_t3["validacao_fiscal"] == "Nao")
+            | (df_recorte_t3["campos_faltantes"] > 0)
+        ]
+    if filtro_status_t3 and filtro_status_t3 != "Todos":
+        df_recorte_t3 = filtrar_contratos(df_recorte_t3, "status", filtro_status_t3)
+    if filtro_canal_t3 and filtro_canal_t3 != "Todos":
+        df_recorte_t3 = filtrar_contratos(df_recorte_t3, "formato_loja", filtro_canal_t3)
+    if filtro_abc_t3 and filtro_abc_t3 != "Todas":
+        df_recorte_t3 = filtrar_contratos(df_recorte_t3, "classe_abc", filtro_abc_t3)
+    if filtro_mod and filtro_mod != "Todas":
+        df_recorte_t3 = df_recorte_t3[df_recorte_t3["modalidade"] == filtro_mod]
+
     df_h = df_hist[(df_hist["ano"] >= ano_ini) & (df_hist["ano"] <= ano_fim)].copy()
     if filtro_mod and filtro_mod != "Todas":
         df_h = df_h[df_h["modalidade"] == filtro_mod]
+
+    # Ajusta a serie historica proporcionalmente ao recorte selecionado nos filtros acima
+    df_base_mod = df if (not filtro_mod or filtro_mod == "Todas") else df[df["modalidade"] == filtro_mod]
+    total_base_mod = float(df_base_mod["valor_contratado"].sum())
+    total_recorte_t3 = float(df_recorte_t3["valor_contratado"].sum())
+    peso_recorte = (total_recorte_t3 / total_base_mod) if total_base_mod > 0 else 0.0
+    usando_recorte = len(df_recorte_t3) < len(df_base_mod)
+
+    if usando_recorte:
+        df_h["valor_orcado"] = (df_h["valor_orcado"] * peso_recorte).round(2)
+        if len(df_recorte_t3) > 0:
+            burn_recorte = float(df_recorte_t3["burn_rate_pct"].mean())
+            burn_base = float(df_base_mod["burn_rate_pct"].mean()) or 1.0
+            fator_burn = burn_recorte / burn_base
+            taxa_ok_recorte = float((df_recorte_t3["validacao_fiscal"] == "Sim").mean())
+            taxa_ok_base = float((df_base_mod["validacao_fiscal"] == "Sim").mean()) or 1.0
+            fator_conf = taxa_ok_recorte / taxa_ok_base
+            df_h["valor_realizado"] = (df_h["valor_realizado"] * peso_recorte * fator_burn).round(2)
+            df_h["conformidade_pct"] = (df_h["conformidade_pct"] * fator_conf).clip(0, 100).round(1)
+        else:
+            df_h["valor_realizado"] = 0.0
+            df_h["conformidade_pct"] = 0.0
+        df_h["desvio_brl"] = (df_h["valor_realizado"] - df_h["valor_orcado"]).round(2)
+        peso_qtd = len(df_recorte_t3) / len(df_base_mod) if len(df_base_mod) else 0.0
+        df_h["contratos_criticos"] = (df_h["contratos_criticos"] * peso_qtd).round(2)
+        st.caption(
+            f"📌 Recorte ativo: **{len(df_recorte_t3):,} contratos** "
+            f"({peso_recorte * 100:.2f}% do valor da modalidade) — curva ajustada ao perfil real de consumo e conformidade do filtro.".replace(",", ".")
+        )
 
     resumo_anual_filtrado = resumo_anual_historico(df_h).reset_index()
 
@@ -627,18 +744,22 @@ else:
                 alt="Gráfico de linha verde da taxa de conformidade contratual mostrando queda em 2024 e recuperação em 2025-2026",
             )
 
+    resumo_anual_exib = resumo_anual_filtrado.copy()
+    for col_val in ("valor_orcado", "valor_realizado", "desvio_brl"):
+        resumo_anual_exib[col_val] = resumo_anual_exib[col_val].round(0).astype(int)
+
     with st.container(border=True):
         st.markdown(f"**Consolidado Anual ({ano_ini}–{ano_fim})**")
         st.dataframe(
-            resumo_anual_filtrado,
+            resumo_anual_exib,
             hide_index=True,
             column_config={
-                "ano": st.column_config.NumberColumn("Ano", format="%d"),
+                "ano": st.column_config.NumberColumn("Ano", format="%d", pinned=True),
                 "valor_orcado": st.column_config.NumberColumn("Orçado (R$)", format="localized"),
                 "valor_realizado": st.column_config.NumberColumn("Realizado (R$)", format="localized"),
                 "desvio_brl": st.column_config.NumberColumn("Desvio (R$)", format="localized"),
-                "media_criticos_mes": st.column_config.NumberColumn("Média Críticos/Mês", format="%.2f"),
-                "conformidade_media_pct": st.column_config.NumberColumn("Conformidade (%)", format="%.2f%%"),
+                "media_criticos_mes": st.column_config.NumberColumn("Média Críticos/Mês", format="%.1f"),
+                "conformidade_media_pct": st.column_config.NumberColumn("Conformidade (%)", format="%.1f%%"),
                 "desvio_pct": st.column_config.NumberColumn("Desvio (%)", format="%.2f%%"),
             },
             alt="Tabela consolidada anual de orçamento, realizado, desvio e conformidade no período filtrado",
@@ -662,30 +783,30 @@ else:
             )
             linhas_t = []
             for _, row in resumo_anual_filtrado.iterrows():
-                orc_f = f"{row['valor_orcado']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-                real_f = f"{row['valor_realizado']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
-                desv_f = f"{row['desvio_brl']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+                orc_f = f"{round(row['valor_orcado']):,}".replace(",", ".")
+                real_f = f"{round(row['valor_realizado']):,}".replace(",", ".")
+                desv_f = f"{round(row['desvio_brl']):,}".replace(",", ".")
                 linhas_t.append(
                     f"| {int(row['ano'])} | {orc_f} | {real_f} | {desv_f} | "
                     f"{row['desvio_pct']:+.2f}% | {row['media_criticos_mes']:.1f} | {row['conformidade_media_pct']:.2f}% |"
                 )
             tab_temporal = cab_t + "\n" + "\n".join(linhas_t)
             mod_label = filtro_mod if filtro_mod else "Todas"
-            df_atual_mod = df if mod_label == "Todas" else df[df["modalidade"] == mod_label]
-            crit_hoje_mod = int((df_atual_mod["status"] == "CRITICO").sum())
+            crit_hoje_mod = int((df_recorte_t3["status"] == "CRITICO").sum())
             exp_hoje_mod = formatar_brl(
-                float(df_atual_mod.loc[df_atual_mod["status"] == "CRITICO", "valor_contratado"].sum())
+                float(df_recorte_t3.loc[df_recorte_t3["status"] == "CRITICO", "valor_contratado"].sum())
             )
+            recorte_titulo = contrato_t3 if contrato_t3 != "Todos os contratos" else f"{len(df_recorte_t3)} contratos ({mod_label})"
             email_temporal = (
-                f"Assunto: Panorama Histórico de Contratos ({ano_ini}–{ano_fim}) — Modalidade: {mod_label}\n\n"
+                f"Assunto: Panorama Histórico ({ano_ini}–{ano_fim}) — {recorte_titulo}\n\n"
                 "Olá, time!\n\n"
-                f"No recorte de {ano_ini} a {ano_fim} ({mod_label}), o desvio acumulado foi de "
+                f"No recorte '{recorte_titulo}' de {ano_ini} a {ano_fim}, o desvio acumulado foi de "
                 f"{formatar_brl(desvio_per_brl)} ({desvio_per_pct:+.2f}%). O pior nível de governança ocorreu em "
                 f"{int(pior_linha['ano'])} ({pior_linha['conformidade_media_pct']:.1f}% de conformidade) e o melhor em "
                 f"{int(melhor_linha['ano'])} ({melhor_linha['conformidade_media_pct']:.1f}%).\n\n"
                 "Resumo consolidado por ano:\n\n"
                 f"{tab_temporal}\n\n"
-                f"Conexão com a fila atual ({mod_label}): hoje temos {crit_hoje_mod} contratos em nível crítico "
+                f"Conexão com a fila atual do recorte: hoje temos {crit_hoje_mod} contratos em nível crítico "
                 f"({exp_hoje_mod} em exposição) sinalizados como indício nos registros para conferência.\n\n"
                 "Próximo passo recomendado: revisar os contratos críticos da Classe A na Tela 'Explorar contratos' "
                 "para sustentar o patamar de conformidade atual e evitar regressão aos desvios de 2024.\n\n"

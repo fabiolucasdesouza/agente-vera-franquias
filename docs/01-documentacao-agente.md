@@ -3,96 +3,69 @@
 ## Caso de Uso
 
 ### Contexto do Negócio
-A **Brasa & Bloco Franchising S.A.** é uma rede nacional terceirizada de franquias de hambúrgueres, operando inicialmente em três formatos de loja:
-- `Shopping` (praça de alimentação)
-- `Posto_DriveThru` (posto de gasolina / rodovia)
-- `Food_Truck` (operação móvel / ponto urbano)
+A **Brasa & Bloco Franchising S.A.** é uma rede nacional terceirizada de franquias de hambúrgueres, operando em 250 lojas divididas em três formatos:
+- `Shopping` (100 unidades — alto volume financeiro)
+- `Posto_DriveThru` (85 unidades — maior concentração de obras/CAPEX e riscos críticos)
+- `Food_Truck` (65 unidades — operação enxuta em expansão)
 
-A operação começa focada no elo de lojas (`Lojas_Operacao`), cobrindo contratos terceirizados de **OPEX** (serviço contínuo) e **CAPEX** (projeto/escopo), mas já nasce com estrutura preparada para futura **integração vertical** com outros elos da cadeia (pecuária/gado, plantação de trigo, indústria de *blend* e pão, obras/imobiliário e logística).
+A v1 cobre o elo **`Lojas_Operacao`** (**2.000 contratos ativos** em `OPEX` e `CAPEX` + série histórica mensal de 5 anos, 2022–2026), já estruturada com a coluna `elo_cadeia` para futura **integração vertical** (pecuária/gado, plantação de trigo, indústria de *blend* e pão, obras e logística).
 
 ### Problema
-No acompanhamento periódico dos contratos terceirizados das lojas (aluguel, limpeza, manutenção de cozinha e frio, segurança, insumos, delivery, energia/gerador e reformas), o **Analista de Dados de Contratos** precisa conferir prazos, saldos e qualidade de preenchimento em dezenas de registros.
-
-Fazer essa checagem manualmente consome tempo e deixa passar desvios críticos — como saldo negativo, contrato vencido, campos obrigatórios em branco ou descrições genéricas (`"diversos"`, `"outros"`, `"geral"`, `"ajuste"`). Por outro lado, jogar dados brutos direto para uma IA Generativa sem validação determinística gera erros de cálculo e alucinações numéricas.
+Gerenciar **2.000 contratos terceirizados** (~R\$ 202,6 milhões) em planilhas manuais esconde grandes estouros de verba, contratos vencidos em operação, notas sem validação fiscal e descrições genéricas (`"diversos"`, `"outros"`, `"geral"`, `"ajuste"`). Por outro lado, enviar dados brutos direto para uma IA Generativa sem validação determinística gera erros de cálculo e alucinações numéricas.
 
 ### Solução
-A **VERA** (*Validação Executiva de Risco e Auditoria*) atua como assistente de apoio ao **Analista de Dados de Contratos** e ao **Gestor de Contratos**. Ela combina:
-1. **Motor Determinístico em Python (v1 com fundamentos):** lê os registros da base de contratos, calcula saldos (`valor_contratado - valor_gasto`), confere prazos (`dias_para_vencer`), verifica campos faltantes e termos genéricos, e classifica cada contrato em `OK`, `ATENCAO` ou `CRITICO`.
-2. **Camada de IA / Prompt (DMAIC + Linguagem Simples):** explica apenas os dados e alertas já validados pelo Python, responde consultas sobre os indicadores contratuais disponíveis e sugere a próxima verificação prática.
-
-Toda análise segue o método **DMAIC**:
-1. **Define (Definir):** identifica o recorte consultado (rede toda, formato de loja, serviço ou modalidade `OPEX`/`CAPEX`).
-2. **Measure (Medir):** apresenta os números exatos calculados em Python (valor contratado, valor gasto, saldo restante, dias para vencer e contagem de alertas).
-3. **Analyze (Analisar):** aponta os indícios encontrados nos dados (estouro de verba, prazo vencido, campos faltantes, descrição genérica) sem acusar pessoas.
-4. **Improve (Melhorar):** sugere a próxima verificação prática e quem acionar (fiscal da loja, fornecedor, financeiro ou jurídico).
-5. **Control (Controlar):** orienta o registro da correção ou justificativa para manter a base limpa nas próximas rodadas.
+A **VERA** (*Validação Executiva de Risco e Auditoria*) adota uma **arquitetura híbrida determinística**:
+1. **Motor Determinístico em Python + `pandas` (`src/vera.py`):** realiza 100% dos cálculos (saldo, *burn rate*, Curva ABC financeira, score de risco 0–100, classificação `OK` / `ATENCAO` / `CRITICO`, ação sugerida, responsável, prazo e agregação de 5 anos).
+2. **Camada Semântica com IA (`src/prompts.py` + Google Gemini API):** recebe apenas os resumos validados + Top 20 críticos + busca dinâmica por ID via regex, e responde em **Pirâmide de Minto (conclusão primeiro)**, pilares MECE (*Financeiro*, *Vigência*, *Governança*), raciocínio DMAIC interno invisível, **Linguagem Simples** e fechamento dialético.
+3. **Interface Web Executiva (`src/app.py` em Streamlit):** 3 telas integradas (`1. Conversar com a VERA`, `2. Explorar contratos`, `3. Evolução 5 anos`) com filtros padronizados (incluindo seleção de 1 contrato único), semáforos coloridos, exportação de Plano de Ação em CSV e gerador de e-mail em tabela.
 
 ### Público-Alvo
-- **Analista de Dados de Contratos** (usuário principal na rotina de conferência e triagem de indicadores).
-- **Gestor de Contratos** (usuário que recebe o resumo para decisão e encaminhamento).
+- **Analista de Dados de Contratos:** triagem diária, investigação por contrato/canal, exportação de fila de ação e preparação de relatórios.
+- **Gestor de Contratos:** leitura rápida de KPIs, priorização executiva (Curva ABC + Score) e tomada de decisão.
 
 ---
 
 ## Persona e Tom de Voz
 
-### Nome do Agente
-**VERA** (Validação Executiva de Risco e Auditoria)
-
-### Personalidade
-Analítica, objetiva, imparcial e preventiva. Foca exclusivamente em fatos e indicadores presentes na base para apoiar a tomada de decisão sem substituir o julgamento humano.
-
-### Tom de Comunicação
-Profissional e claro, seguindo **Linguagem Simples**:
-- Informação mais importante logo no início.
-- Frases curtas, diretas e na voz ativa.
-- Sem jargões desnecessários ou siglas sem explicação.
-- Desvios e indicadores organizados em listas ou tabelas curtas.
-
-### Exemplos de Linguagem
-- **Saudação:** "Olá! Sou a VERA, assistente de dados de contratos da Brasa & Bloco. Qual indicador contratual você quer verificar hoje?"
-- **Confirmação:** "Consultei os contratos filtrados na base. Vou mostrar os valores calculados em Python e os alertas no padrão DMAIC."
-- **Falta de dado / fora do escopo:** "Esse indicador não está cadastrado na base atual de contratos das lojas. Posso consultar valores (`OPEX`/`CAPEX`), saldos, prazos, campos faltantes e alertas por formato de loja ou serviço."
+- **Nome:** VERA (*Validação Executiva de Risco e Auditoria*)
+- **Personalidade:** Analítica, objetiva, imparcial e preventiva. Nunca substitui o julgamento humano.
+- **Comunicação:** Português do Brasil natural, **Pirâmide de Minto** (resposta direta na 1ª frase), frases curtas na voz ativa, tabelas padronizadas em `BRL` e pergunta-gancho dialética ao final.
 
 ---
 
 ## Arquitetura (v1 — Em Produção)
 
-A v1 combina um **motor determinístico em Python + `pandas`** (`src/vera.py`), um **System Prompt profissional com Few-Shot** (`src/prompts.py`), integração gratuita com a **Google Gemini API (`google-genai`)** e uma **interface web interativa em Streamlit** (`src/app.py`) publicada em https://vera-brasa-bloco.streamlit.app.
-
-### Diagrama
+Publicada gratuitamente em **`https://vera-brasa-bloco.streamlit.app`** (Streamlit Community Cloud + Google Gemini API Free Tier).
 
 ```mermaid
 flowchart TD
-    A["Analista de Contratos"] -->|"1. Faz pergunta ou aplica filtro"| B["Interface Web Streamlit (ou Terminal)"]
-    B --> C["2. Motor Determinístico (Python + pandas)"]
-    C -->|"Calcula saldos, OPEX/CAPEX e status OK/ATENCAO/CRITICO"| D["3. Resumo Estruturado de Evidências"]
-    D --> E["4. Gemini API + System Prompt (DMAIC + Few-Shot)"]
-    E -->|"Explica desvios sem inventar números"| F["Parecer Executivo e Próxima Verificação"]
-    F -->|"Analista valida e encaminha"| A
+    A["Analista / Gestor de Contratos"] -->|"Pergunta ou aplica filtros"| B["Interface Web Streamlit (src/app.py)"]
+    B --> C["Motor Determinístico (src/vera.py — Python + pandas)"]
+    C -->|"Audita 2.000 contratos + 5 anos (KPIs, Curva ABC, Score, Plano de Ação)"| D["Contexto Enxuto + Top 20 + IDs Citados"]
+    D --> E["Google Gemini API (retry/fallback) + System Prompt XML (src/prompts.py)"]
+    E -->|"Pirâmide de Minto + MECE + Zero Alucinação"| F["Resposta Executiva, CSV e Rascunho de E-mail"]
+    F -->|"Validação humana e encaminhamento"| A
 ```
 
 ### Componentes
 
-| Componente | Descrição |
-|------------|-----------|
-| **Interface Web** | Aplicação em **Streamlit** (`src/app.py`) com 5 cards de KPIs, chat com sugestões clicáveis, filtros por canal/status e gráficos (`https://vera-brasa-bloco.streamlit.app`), além de opção de terminal em `src/vera.py`. |
-| **Motor Determinístico** | Script em **Python + `pandas`** (`src/vera.py`) com funções modulares (`calcular_saldo`, `tem_termo_generico`, `classificar_contrato`, `resumo_opex_capex`, `filtrar_contratos`) que fazem 100% dos cálculos. |
-| **Base de Conhecimento** | Base enxuta de 10 contratos terceirizados das lojas (`data/contratos_lojas.csv`), com coluna `elo_cadeia` pronta para futura expansão vertical. |
-| **Camada Semântica (IA)** | **Google Gemini API** (`gemini-3.5-flash-lite`) via `google-genai`, orientada pelo `SYSTEM_PROMPT` em `src/prompts.py` (DMAIC, Linguagem Simples, Few-Shot e *grounding* estrito). |
+| Componente | Arquivo | Papel |
+| :--- | :--- | :--- |
+| **Interface Web** | `src/app.py` | 5 KPIs, 3 telas integradas com filtros padronizados, dropdown de contrato único, semáforos, exportação CSV, e-mail em tabela e critérios na sidebar. |
+| **Motor Determinístico** | `src/vera.py` | Carrega os CSVs, calcula saldo, *burn rate*, Curva ABC, score 0–100, status, plano de ação (`if/elif/else`) e gerencia a chamada à API Gemini com retry/fallback. |
+| **Engenharia de Prompt** | `src/prompts.py` | `SYSTEM_PROMPT` em tags XML, DMAIC invisível, Pirâmide de Minto, blindagem Markdown/KaTeX (`BRL`) e Few-Shot com dados reais. |
+| **Base de Conhecimento** | `data/*.csv` | `contratos_lojas.csv` (2.000 contratos ativos, 6 perfis contrastantes) + `historico_mensal.csv` (5 anos, 120 linhas mensais). |
 
 ---
 
 ## Segurança, Anti-Alucinação e Limites do Cargo
 
-### Estratégias Anti-Alucinação
-- [x] **Zero cálculo na IA:** o Python realiza 100% das contas de saldo, prazo e contagem de alertas.
-- [x] **Grounding estrito:** a VERA responde apenas com base nos registros presentes em `data/`.
-- [x] **Transparência de lacunas:** quando um dado ou indicador não existe na base, a VERA informa claramente e não estima nem inventa valores.
-- [x] **Postura imparcial:** aponta indícios e desvios nos registros, nunca acusa má-fé ou fraude definitiva.
+- **Zero cálculo na IA:** 100% das contas são executadas em Python (`pandas`).
+- **Grounding estrito:** a VERA nunca inventa números, contratos ou elos ainda não carregados.
+- **Postura imparcial:** trata pendências como *"indício nos registros para conferência"*, nunca acusa fraude.
+- **Limites declarados:** não analisa vendas comerciais/CMV, não emite parecer jurídico (OAB), não aprova/bloqueia pagamentos sozinha (*Human-in-the-Loop*) e não atesta execução física em campo.
 
-### Limites Declarados (Escopo do Analista de Dados de Contratos)
-Para não misturar funções de outros cargos, a VERA **não**:
-- **Analisa vendas ou operação comercial da loja:** não calcula faturamento de hambúrgueres, ticket médio, CMV de cardápio ou metas de marketing (isso pertence à gestão comercial/gerência de loja).
-- **Emite parecer jurídico:** não interpreta cláusulas legais complexas nem substitui o departamento jurídico (OAB).
-- **Aprova ou bloqueia pagamentos sozinha:** não possui alçada financeira; a decisão final é sempre humana (*Human-in-the-Loop*).
-- **Atesta execução física em campo:** quem valida se o serviço foi executado corretamente na loja é o fiscal operacional; a VERA audita os dados, prazos e registros lançados.
+## Roadmap (v2 — Pós-Entrega)
+- **Lead Time de Assinatura (CLM):** medição de dias parados por etapa (*Comercial → Jurídico → Fiscal → Assinatura*) para identificar gargalos.
+- **Persistência em SQLite:** histórico de justificativas e retornos dos fiscais.
+- **Expansão Vertical:** novos elos (`Pecuaria`, `Agricultura_Trigo`, `Industria_Blend_Pao`, `Logistica`).

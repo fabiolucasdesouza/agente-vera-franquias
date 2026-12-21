@@ -11,7 +11,7 @@ Roteiro prático para gravar o vídeo de apresentação da **VERA (Validação E
 
 | Tempo | Tela na Gravação | Ação / Exemplo ao Vivo | Mensagem Principal |
 | :--- | :--- | :--- | :--- |
-| **0:00 – 0:30** | **Topo do App (KPIs)** | Passar o mouse nos 5 cartões do topo (`2.000 contratos`, `R$ 197,47M`, `R$ 18,75M em risco crítico`) | O problema real: 2.000 contratos terceirizados e risco escondido em planilhas manuais. |
+| **0:00 – 0:30** | **Topo do App (KPIs)** | Passar o mouse nos 5 cartões do topo (`2.000 contratos`, `R$ 202.621.700`, `R$ 38.432.600 em risco crítico`) | O problema real: 2.000 contratos terceirizados e risco escondido em planilhas manuais. |
 | **0:30 – 1:15** | **Tela `1. Conversar com a VERA`** | Clicar no chip **`2. Urgências: quais contratos críticos priorizar hoje?`** | Solução: Python calcula 100% + Gemini responde em **Pirâmide de Minto** (conclusão primeiro, tabela limpa, zero conta inventada). |
 | **1:15 – 1:40** | **Tela `1. Conversar com a VERA`** | Digitar ou clicar em **`4. Escopo: consigo ver os contratos da fazenda de gado?`** | **Guardrail anti-alucinação:** a VERA recusa com educação o que não está na base e redireciona para o escopo real. |
 | **1:40 – 2:15** | **Tela `2. Explorar contratos`** | 3 cliques: ligar **`Mostrar apenas pendências`** → clicar **`🔥 Classe A`** → clicar **`🔴 Crítico`** | Storytelling visual: em 3 cliques reduzimos 2.000 linhas aos casos graves, com barras de risco, `🔵 OPEX` vs `🟣 CAPEX` e gráficos dinâmicos. |
@@ -26,14 +26,14 @@ Roteiro prático para gravar o vídeo de apresentação da **VERA (Validação E
 > *(Tela: App aberto no topo mostrando os 5 KPIs)*
 >
 > "Olá! Eu sou o Fábio Lucas e construí a **VERA — Validação Executiva de Risco e Auditoria**.  
-> Imagine um Analista de Dados de Contratos cuidando de **2.000 contratos terceirizados** em uma rede nacional de 250 lojas — quase **197 milhões de reais** entre aluguel, manutenção, segurança e reformas.  
-> Em planilhas manuais, estouros de verba, contratos vencidos e notas sem validação fiscal passam despercebidos. Hoje, só aqui no topo, já vemos **188 contratos críticos** somando **18,7 milhões em risco**."
+> Imagine um Analista de Dados de Contratos cuidando de **2.000 contratos terceirizados** em uma rede nacional de 250 lojas — mais de **202 milhões de reais** entre aluguel, manutenção, segurança e reformas.  
+> Em planilhas manuais, estouros de verba, contratos vencidos e notas sem validação fiscal passam despercebidos. Hoje, só aqui no topo, já vemos **347 contratos críticos** somando **38,4 milhões em risco**."
 
 ### 2. A Solução + Chat Executivo (0:30 – 1:15)
 > *(Tela: `1. Conversar com a VERA` → clique no chip **`2. Urgências: quais contratos críticos priorizar hoje?`**)*
 >
 > "Para resolver isso sem correr o risco de a IA inventar números, eu criei uma **arquitetura híbrida determinística**: o **Python com pandas** faz 100% dos cálculos — saldo, burn rate, Curva ABC e score de risco — e envia apenas o resumo validado para a API do **Google Gemini**.  
-> Olha como a VERA responde: usando a **Pirâmide de Minto**, ela já entrega na primeira frase quais contratos **Classe A** com **risco 100** eu devo priorizar hoje — como o `CT-BB-0784` e o `CT-BB-0024` — separa os desvios em Financeiro, Vigência e Governança, traz a tabela organizada e fecha com uma pergunta para continuar a investigação."
+> Olha como a VERA responde: usando a **Pirâmide de Minto**, ela já entrega na primeira frase quais contratos **Classe A** com **risco 100** e estouros acima de 150% eu devo priorizar hoje — como o `CT-BB-0224` e o `CT-BB-1392` — separa os desvios em Financeiro, Vigência e Governança, traz a tabela organizada e fecha com uma pergunta para continuar a investigação."
 
 ### 3. Prova de Segurança / Anti-Alucinação (1:15 – 1:40)
 > *(Tela: ainda no Chat → clique no chip **`4. Escopo: consigo ver os contratos da fazenda de gado?`** ou digite `"Posso cancelar o CT-BB-0784 por fraude?"`)*

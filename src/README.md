@@ -4,9 +4,9 @@ Esta pasta contém o código modular da **VERA**:
 
 ```text
 src/
-├── prompts.py   # System Prompt profissional (DMAIC, Linguagem Simples, Few-Shot e Guardrails)
-├── vera.py      # Motor determinístico em Python + pandas + integração Gemini API (também roda no terminal)
-└── app.py       # Interface web interativa em Streamlit (KPIs, gráficos, filtros e chat)
+├── prompts.py   # System Prompt de produção (Tags XML, Pirâmide de Minto, Few-Shot real e Guardrails)
+├── vera.py      # Motor determinístico (2.000 contratos + 5 anos) + Gemini API com retry/fallback
+└── app.py       # Interface web em Streamlit (3 telas integradas, filtros, semáforos, CSV e e-mail)
 ```
 
 ## Como Rodar Localmente
@@ -19,11 +19,10 @@ src/
    ```env
    GEMINI_API_KEY=sua_chave_gratuita_do_google_ai_studio
    ```
-3. Execute a interface web no navegador (recomendado):
+3. Execute a interface web no navegador:
    ```bash
    streamlit run src/app.py
    ```
-   *(Ou rode a versão de terminal com `python src/vera.py`.)*
 
 ## Como Publicar Grátis na Internet (Streamlit Community Cloud)
 
