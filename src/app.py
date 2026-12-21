@@ -439,25 +439,37 @@ elif visao == "2. Explorar contratos":
     with col_p2:
         with st.expander(":material/mail: Gerar rascunho de e-mail de cobrança"):
             top_email = df_export.head(5)
+            cabecalho_tab = (
+                "| Contrato | Unidade | Saldo (R$) | Score | Ação Sugerida | Responsável | Prazo |\n"
+                "| :--- | :--- | ---: | :---: | :--- | :--- | :---: |"
+            )
             linhas_email = []
             for _, row in top_email.iterrows():
+                saldo_fmt = f"{row['saldo_restante']:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
                 linhas_email.append(
-                    f"- {row['id_contrato']} ({row['loja']}) | Score {row['score_risco']} | "
-                    f"Ação: {row['acao_sugerida']} | Responsável: {row['responsavel']} ({row['prazo_sugerido']})"
+                    f"| {row['id_contrato']} | {row['loja']} | {saldo_fmt} | {row['score_risco']} "
+                    f"| {row['acao_sugerida']} | {row['responsavel']} | {row['prazo_sugerido']} |"
                 )
-            lista_txt = "\n".join(linhas_email) if linhas_email else "- Nenhum contrato no filtro atual."
+            tabela_txt = (
+                cabecalho_tab + "\n" + "\n".join(linhas_email)
+                if linhas_email
+                else "Nenhum contrato no filtro atual."
+            )
             exposicao_recorte = formatar_brl(float(df_filtrado["valor_contratado"].sum()))
             texto_email = (
                 "Assunto: Alinhamento de Contratos — Indícios nos Registros para Conferência\n\n"
                 "Olá, time!\n\n"
                 f"No acompanhamento semanal da VERA, isolamos {len(df_filtrado)} contratos neste recorte "
                 f"(exposição total de {exposicao_recorte}), com {f_crit} em nível crítico.\n\n"
-                "Principais itens prioritários para conferência antes da próxima medição:\n"
-                f"{lista_txt}\n\n"
+                "Principais itens prioritários para conferência antes da próxima medição:\n\n"
+                f"{tabela_txt}\n\n"
                 "Reforçamos que os pontos acima representam indícios nos registros para conferência "
                 "documental/fiscal. Em anexo segue a planilha 'plano_acao_vera.csv' para registro do retorno.\n\n"
                 "Obrigado!"
             )
+            st.markdown("**Prévia da tabela para o e-mail:**")
+            st.markdown(tabela_txt)
+            st.markdown("**Texto completo pronto para copiar:**")
             st.code(texto_email, language="markdown")
 
 else:
