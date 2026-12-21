@@ -517,24 +517,27 @@ elif visao == "2. Explorar contratos":
             conf_2026 = resumo_5a.loc[2026, "conformidade_media_pct"] if 2026 in resumo_5a.index else 0.0
             desvio_2026 = resumo_5a.loc[2026, "desvio_pct"] if 2026 in resumo_5a.index else 0.0
 
-            texto_email = (
-                "Assunto: Alinhamento de Contratos — Indícios nos Registros para Conferência\n\n"
-                "Olá, time!\n\n"
-                f"No acompanhamento semanal da VERA, isolamos {len(df_filtrado)} contratos neste recorte "
-                f"(exposição total de {exposicao_recorte}), com {f_crit} em nível crítico.\n\n"
-                f"Contexto histórico (5 anos): a conformidade da rede evoluiu de {conf_2024:.1f}% (2024) "
-                f"para {conf_2026:.1f}% (2026), com desvio orçamentário atual em {desvio_2026:+.2f}%. "
-                "Atuar nos casos prioritários abaixo garante a manutenção dessa melhoria.\n\n"
-                "Principais itens prioritários para conferência antes da próxima medição:\n\n"
-                f"{tabela_txt}\n\n"
-                "Reforçamos que os pontos acima representam indícios nos registros para conferência "
-                "documental/fiscal. Em anexo segue a planilha 'plano_acao_vera.csv' para registro do retorno.\n\n"
-                "Obrigado!"
+            st.caption("Dica: selecione o conteúdo dentro da caixa abaixo (Ctrl+C) e cole no Gmail/Outlook — a tabela já vai formatada!")
+            st.text_input(
+                "Assunto (pronto para copiar)",
+                value="Alinhamento de Contratos — Indícios nos Registros para Conferência",
+                key="assunto_email_t2",
             )
-            st.markdown("**Prévia da tabela para o e-mail:**")
-            st.markdown(tabela_txt)
-            st.markdown("**Texto completo pronto para copiar:**")
-            st.code(texto_email, language="markdown")
+            with st.container(border=True):
+                st.markdown(
+                    "Olá, time!\n\n"
+                    f"No acompanhamento semanal da VERA, isolamos **{len(df_filtrado)} contratos** neste recorte "
+                    f"(exposição total de **{exposicao_recorte.replace('$', '&#36;')}**), com **{f_crit}** em nível crítico.\n\n"
+                    f"**Contexto histórico (5 anos):** a conformidade da rede evoluiu de **{conf_2024:.1f}% (2024)** "
+                    f"para **{conf_2026:.1f}% (2026)**, com desvio orçamentário atual em **{desvio_2026:+.2f}%**. "
+                    "Atuar nos casos prioritários abaixo garante a manutenção dessa melhoria.\n\n"
+                    "**Principais itens prioritários para conferência antes da próxima medição:**\n\n"
+                    f"{tabela_txt}\n\n"
+                    "Reforçamos que os pontos acima representam *indícios nos registros para conferência* "
+                    "documental/fiscal. Em anexo segue a planilha `plano_acao_vera.csv` para registro do retorno.\n\n"
+                    "Obrigado!",
+                    unsafe_allow_html=True,
+                )
 
 else:
     st.subheader("Evolução histórica dos contratos (2022 a 2026)")
@@ -797,23 +800,26 @@ else:
                 float(df_recorte_t3.loc[df_recorte_t3["status"] == "CRITICO", "valor_contratado"].sum())
             )
             recorte_titulo = contrato_t3 if contrato_t3 != "Todos os contratos" else f"{len(df_recorte_t3)} contratos ({mod_label})"
-            email_temporal = (
-                f"Assunto: Panorama Histórico ({ano_ini}–{ano_fim}) — {recorte_titulo}\n\n"
-                "Olá, time!\n\n"
-                f"No recorte '{recorte_titulo}' de {ano_ini} a {ano_fim}, o desvio acumulado foi de "
-                f"{formatar_brl(desvio_per_brl)} ({desvio_per_pct:+.2f}%). O pior nível de governança ocorreu em "
-                f"{int(pior_linha['ano'])} ({pior_linha['conformidade_media_pct']:.1f}% de conformidade) e o melhor em "
-                f"{int(melhor_linha['ano'])} ({melhor_linha['conformidade_media_pct']:.1f}%).\n\n"
-                "Resumo consolidado por ano:\n\n"
-                f"{tab_temporal}\n\n"
-                f"Conexão com a fila atual do recorte: hoje temos {crit_hoje_mod} contratos em nível crítico "
-                f"({exp_hoje_mod} em exposição) sinalizados como indício nos registros para conferência.\n\n"
-                "Próximo passo recomendado: revisar os contratos críticos da Classe A na Tela 'Explorar contratos' "
-                "para sustentar o patamar de conformidade atual e evitar regressão aos desvios de 2024.\n\n"
-                f"Em anexo: 'historico_vera_{ano_ini}_{ano_fim}.csv' e os gráficos de evolução.\n\n"
-                "Obrigado!"
+            st.caption("Dica: selecione o conteúdo dentro da caixa abaixo (Ctrl+C) e cole no Gmail/Outlook — a tabela já vai formatada!")
+            st.text_input(
+                "Assunto (pronto para copiar)",
+                value=f"Panorama Histórico ({ano_ini}–{ano_fim}) — {recorte_titulo}",
+                key="assunto_email_t3",
             )
-            st.markdown("**Prévia da tabela temporal para o e-mail:**")
-            st.markdown(tab_temporal)
-            st.markdown("**Texto completo pronto para copiar:**")
-            st.code(email_temporal, language="markdown")
+            with st.container(border=True):
+                st.markdown(
+                    "Olá, time!\n\n"
+                    f"No recorte **{recorte_titulo}** de **{ano_ini} a {ano_fim}**, o desvio acumulado foi de "
+                    f"**{formatar_brl(desvio_per_brl).replace('$', '&#36;')} ({desvio_per_pct:+.2f}%)**. "
+                    f"O pior nível de governança ocorreu em **{int(pior_linha['ano'])}** ({pior_linha['conformidade_media_pct']:.1f}% de conformidade) "
+                    f"e o melhor em **{int(melhor_linha['ano'])}** ({melhor_linha['conformidade_media_pct']:.1f}%).\n\n"
+                    "**Resumo consolidado por ano:**\n\n"
+                    f"{tab_temporal}\n\n"
+                    f"**Conexão com a fila atual do recorte:** hoje temos **{crit_hoje_mod} contratos** em nível crítico "
+                    f"(**{exp_hoje_mod.replace('$', '&#36;')}** em exposição) sinalizados como *indício nos registros para conferência*.\n\n"
+                    "**Próximo passo recomendado:** revisar os contratos críticos da Classe A na Tela *Explorar contratos* "
+                    "para sustentar o patamar de conformidade atual e evitar regressão aos desvios de 2024.\n\n"
+                    f"Em anexo: `historico_vera_{ano_ini}_{ano_fim}.csv` e os gráficos de evolução.\n\n"
+                    "Obrigado!",
+                    unsafe_allow_html=True,
+                )
