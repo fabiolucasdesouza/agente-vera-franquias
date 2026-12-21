@@ -7,6 +7,7 @@ Brasa & Bloco Franchising S.A. (elo inicial: Lojas_Operacao)
 import os
 import re
 import sys
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -262,31 +263,55 @@ def montar_contexto_ia(df, df_hist=None, pergunta=""):
     )
 
 
+MODELOS_GEMINI = [
+    "gemini-3.5-flash-lite",
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash-lite",
+]
+
+
 def perguntar_vera(pergunta, df, api_key=None, df_hist=None):
-    """Envia a pergunta e os dados validados para o Gemini com try/except."""
-    try:
-        chave = api_key or os.getenv("GEMINI_API_KEY")
-        if not chave:
-            return "Chave GEMINI_API_KEY nao encontrada. Configure o arquivo .env (local) ou Secrets (na nuvem)."
+    """Envia a pergunta e os dados validados para o Gemini com retry e fallback."""
+    chave = api_key or os.getenv("GEMINI_API_KEY")
+    if not chave:
+        return "Chave GEMINI_API_KEY nao encontrada. Configure o arquivo .env (local) ou Secrets (na nuvem)."
 
-        client = genai.Client(api_key=chave)
-        contexto = montar_contexto_ia(df, df_hist=df_hist, pergunta=pergunta)
-        prompt_usuario = (
-            f"DADOS VALIDADOS PELO PYTHON:\n{contexto}\n\n"
-            f"PERGUNTA DO ANALISTA:\n{pergunta}"
-        )
+    client = genai.Client(api_key=chave)
+    contexto = montar_contexto_ia(df, df_hist=df_hist, pergunta=pergunta)
+    prompt_usuario = (
+        f"DADOS VALIDADOS PELO PYTHON:\n{contexto}\n\n"
+        f"PERGUNTA DO ANALISTA:\n{pergunta}"
+    )
 
-        resposta = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
-            contents=prompt_usuario,
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                temperature=0.2,
-            ),
-        )
-        return resposta.text
-    except Exception as erro:
-        return f"Erro ao consultar a IA (confira a chave ou sua internet): {erro}"
+    ultimo_erro = None
+    for modelo in MODELOS_GEMINI:
+        for tentativa in range(2):
+            try:
+                resposta = client.models.generate_content(
+                    model=modelo,
+                    contents=prompt_usuario,
+                    config=types.GenerateContentConfig(
+                        system_instruction=SYSTEM_PROMPT,
+                        temperature=0.2,
+                    ),
+                )
+                return resposta.text
+            except Exception as erro:
+                ultimo_erro = erro
+                msg = str(erro)
+                if "503" in msg or "UNAVAILABLE" in msg or "429" in msg:
+                    if tentativa == 0:
+                        time.sleep(2)
+                        continue
+                    break  # tenta o proximo modelo da lista de fallback
+                if "404" in msg or "NOT_FOUND" in msg:
+                    break  # tenta o proximo modelo da lista de fallback
+                return f"Erro ao consultar a IA (confira a chave ou sua internet): {erro}"
+
+    return (
+        "Os servidores gratuitos da API do Google Gemini estao com pico temporario de demanda (503). "
+        "Aguarde alguns segundos e envie sua pergunta novamente."
+    )
 
 
 if __name__ == "__main__":
